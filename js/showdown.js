@@ -946,24 +946,48 @@
     if (anyOver(parts)) box.classList.add('is-floor');
   }
 
+  // Every problem on screen shares one text size: the largest at which each short problem
+  // (an expression like 1,625 ÷ 22) fits on one line. Short problems never wrap.
+  // Long ones (word problems) wrap, at no more than that shared size.
+  function fitShared(boxes, max, floor) {
+    if (!boxes.length) return;
+    var fitted = boxes.map(function (b) {
+      var q = $('.q', b), long = !!q && q.textContent.trim().length > 24;
+      fit(b, [b], max, long ? max * 0.6 : floor, floor);
+      return { b: b, s: parseFloat(b.style.fontSize) || max, long: long };
+    });
+    var short = fitted.filter(function (x) { return !x.long; }).map(function (x) { return x.s; });
+    var common = Math.min.apply(null, short.length ? short : fitted.map(function (x) { return x.s; }));
+    fitted.forEach(function (x) { if (x.s > common) x.b.style.fontSize = common + 'px'; });
+  }
+
   // Level names never break or get cut off: the whole level pill (chilis and name) shrinks until the name fits.
   function fitNames() {
-    $all('.lv-tag').forEach(function (tag) {
-      var name = $('.lv-name', tag);
-      if (!name) return;
-      tag.style.fontSize = '';
-      var s = parseFloat(getComputedStyle(tag).fontSize), floor = Math.max(12, s * 0.5);
-      while (name.scrollWidth > name.clientWidth + 1 && s > floor) {
-        s *= 0.93;
-        tag.style.fontSize = s + 'px';
-      }
-    });
-    // All the pills in a row share the smallest size, so the columns match.
     $all('.cards').forEach(function (cards) {
       var tags = $all('.lv-tag', cards);
+      // Each pill shrinks until its name fits on one line. If one would get too small,
+      // every pill in the row stacks its chilis above the name instead, so the row stays matched.
+      var shrink = function (floorOf) {
+        var low = false;
+        tags.forEach(function (tag) {
+          var name = $('.lv-name', tag);
+          tag.style.fontSize = '';
+          var s = parseFloat(getComputedStyle(tag).fontSize), floor = floorOf(s);
+          while (name && name.scrollWidth > name.clientWidth + 1 && s > floor) { s *= 0.93; tag.style.fontSize = s + 'px'; }
+          if (name && name.scrollWidth > name.clientWidth + 1) low = true;
+        });
+        return low;
+      };
+      cards.classList.remove('is-stacked');
+      if (shrink(function (s) { return Math.max(14, s * 0.72); })) {
+        cards.classList.add('is-stacked');
+        shrink(function (s) { return Math.max(12, s * 0.5); });
+      }
+      // All the pills in a row share the smallest size.
       var least = Math.min.apply(null, tags.map(function (t) { return parseFloat(getComputedStyle(t).fontSize); }));
       if (isFinite(least)) tags.forEach(function (t) { t.style.fontSize = least + 'px'; });
     });
+    $all('.zoom .lv-tag').forEach(function (t) { t.style.fontSize = ''; });
   }
 
   function fitAll() {
@@ -972,22 +996,11 @@
     var scale = TEXT_SCALE[app.prefs.textSize] || 1;
     $all('.cards[data-layout="level"]').forEach(function (cards) {
       var n = +cards.getAttribute('data-n') || 3;
-      var max = (CARD_MAX_VH[n] || 7) * vh * scale;
-      $all('.card-body', cards).forEach(function (b) { fit(b, [b], max, max * 0.72, 2.8 * vh); });
+      fitShared($all('.card-body', cards), (CARD_MAX_VH[n] || 7) * vh * scale, 2.8 * vh);
     });
     $all('.cards[data-layout="board"]').forEach(function (cards) {
       var per = +cards.getAttribute('data-per') || 3;
-      var max = (BOARD_MAX_VH[per] || 4.8) * vh * scale;
-      // Each problem is fitted on its own, then the board shares one size so it reads evenly.
-      // Only a problem that needs much less room than the rest (a long word problem) stays smaller.
-      var probs = $all('.prob', cards);
-      probs.forEach(function (p) { fit(p, [p], max, Math.min(max, 4.4 * vh), 2.4 * vh); });
-      var sizes = probs.map(function (p) { return parseFloat(p.style.fontSize) || max; }).sort(function (a, b) { return a - b; });
-      if (sizes.length) {
-        var med = sizes[Math.floor(sizes.length / 2)];
-        var common = sizes.filter(function (v) { return v >= med * 0.85; })[0] || med;
-        probs.forEach(function (p) { if ((parseFloat(p.style.fontSize) || max) > common) p.style.fontSize = common + 'px'; });
-      }
+      fitShared($all('.prob', cards), (BOARD_MAX_VH[per] || 4.8) * vh * scale, 2.4 * vh);
     });
     $all('.zoom .card-body').forEach(function (b) { fit(b, [b], 20 * vh * scale, 11 * vh, 3 * vh); });
   }
@@ -1200,135 +1213,117 @@
     render();
   }
 
+  // One settings row: the label on the left, its control on the right, on one shared grid.
+  function row(label, control, cls) {
+    return h('div', { class: 'row' + (cls ? ' ' + cls : '') },
+      typeof label === 'string' ? h('span', { class: 'row-label', text: label }) : h('div', { class: 'row-label' }, label),
+      h('div', { class: 'row-ctl' }, control));
+  }
+
+  function section(title) {
+    var sec = h('section', { class: 'sec' }, title ? h('h2', { class: 'sec-title', text: title }) : null);
+    for (var i = 1; i < arguments.length; i++) add(sec, arguments[i]);
+    return sec;
+  }
+
+  function onOff(value, onPick, key) {
+    return seg([[true, 'On'], [false, 'Off']], value, onPick, { key: key });
+  }
+
   function renderSetup() {
     var s = app.settings, set = currentSet();
     if (!set) { app.screen = 'start'; return renderStart(); }
     var counts = S.levelCounts(set);
     var used = usedLevels(set);
     var hasMC = set.questions.some(function (q) { return q.wrong.length; });
+    var put = function (k) { return function (v) { setS(k, v); }; };
+    var untilFmt = function (v) { return v === 0 ? 'All' : String(v); };
     var wrap = h('section', { class: 'screen setup', 'aria-label': 'Setup' });
+    var page = h('div', { class: 'setup-page' });
+    wrap.appendChild(page);
 
-    wrap.appendChild(h('div', { class: 'setup-head' },
+    page.appendChild(h('div', { class: 'setup-head' },
       h('h1', { text: 'Setup' }),
-      h('div', { class: 'set-summary' }, setSummary(set))));
+      h('span', { class: 'set-name', text: set.title || 'Untitled set' })));
 
-    var left = h('div', { class: 'setup-col' }), right = h('div', { class: 'setup-col' });
-
-    /* Who's playing */
-    var who = h('div', { class: 'group' }, h('h2', { class: 'group-title', text: "Who's playing" }),
-      seg([['teams', 'Teams'], ['class', 'Class vs. game'], ['players', 'Players']], s.who, function (v) { setS('who', v); }, { key: 'who', label: "Who's playing" }));
+    /* Players */
+    var pl = [row("Who's playing", seg([['teams', 'Teams'], ['class', 'Class vs. game'], ['players', 'Players']], s.who, put('who'), { key: 'who', label: "Who's playing" }))];
     if (s.who === 'teams') {
-      var seats = seatsFor(s);
-      var grid = h('div', { class: 'team-grid' });
-      for (var t = 0; t < s.teamCount; t++) grid.appendChild(teamChip(t, seats));
-      who.appendChild(h('div', { class: 'field-row' }, field('Teams', stepper(s.teamCount, range(2, 6), function (v) { setS('teamCount', v); }, { key: 'teams', label: 'Teams' }))));
-      who.appendChild(grid);
+      var seats = seatsFor(s), bySeat = s.method === 'pick' && s.pick === 'seat';
+      var tl = h('div', { class: 'team-list' });
+      for (var t = 0; t < s.teamCount; t++) tl.appendChild(teamLine(t, seats, bySeat));
+      pl.push(row('Teams', stepper(s.teamCount, range(2, 6), put('teamCount'), { key: 'teams', label: 'Teams' })));
+      pl.push(row(bySeat ? 'Names and seats' : 'Names', tl));
     } else if (s.who === 'players') {
       var pg = h('div', { class: 'player-grid' });
       for (var p = 0; p < s.playerCount; p++) pg.appendChild(playerInput(p));
-      who.appendChild(h('div', { class: 'field-row' },
-        field('Players', stepper(s.playerCount, range(1, 12), function (v) { setS('playerCount', v); }, { key: 'players', label: 'Players' })),
-        s.playerCount === 1 ? field('The game plays too', seg([[true, 'On'], [false, 'Off']], s.gameJoins, function (v) { setS('gameJoins', v); }, { key: 'gj' })) : null));
-      who.appendChild(pg);
+      pl.push(row('Players', stepper(s.playerCount, range(1, 12), put('playerCount'), { key: 'players', label: 'Players' })));
+      pl.push(row('Names', pg));
+      if (s.playerCount === 1) pl.push(row('The game plays too', onOff(s.gameJoins, put('gameJoins'), 'gj')));
     }
-    left.appendChild(who);
+    page.appendChild(section('Players', pl));
 
-    /* Scoring */
-    var sc = h('div', { class: 'group' }, h('h2', { class: 'group-title', text: 'Scoring' }));
-    if (s.who !== 'players') sc.appendChild(seg([['pick', 'Random pick'], ['count', 'Count correct']], s.method, function (v) { setS('method', v); }, { key: 'method', label: 'Scoring' }));
-    var row = h('div', { class: 'field-row' });
-    if ((s.who === 'teams' && s.method === 'count') || s.who === 'players') {
-      row.appendChild(field('Count', seg([['heat', 'By heat'], ['plain', 'Plain count']], s.count, function (v) { setS('count', v); }, { key: 'count' })));
-      if (s.count === 'plain' && s.who === 'teams') row.appendChild(field('Points each', stepper(s.plainPoints, range(1, 5), function (v) { setS('plainPoints', v); }, { key: 'pp' })));
-    }
-    if (s.who === 'class' && s.method === 'count') {
-      row.appendChild(field('Class wins the round at', seg([50, 60, 70, 80, 90, 100].map(function (n) { return [n, n + '%']; }), s.classTarget, function (v) { setS('classTarget', v); }, { key: 'target' })));
-    }
-    if (s.who === 'class' && s.method === 'pick') {
-      row.appendChild(field('On a miss, the game earns', seg([['one', '1 point'], ['level', "The level's points"]], s.gameEarns, function (v) { setS('gameEarns', v); }, { key: 'ge' })));
-    }
-    if (row.childNodes.length) sc.appendChild(row);
-    left.appendChild(sc);
-
-    /* Random pick */
-    if (s.who !== 'players' && (s.method === 'pick' || s.who === 'class')) {
-      var rp = h('div', { class: 'group' }, h('h2', { class: 'group-title', text: s.method === 'pick' ? 'Random pick' : 'Class' }));
-      if (s.who === 'teams') rp.appendChild(seg([['seat', 'One seat per team'], ['class', 'One student from the class']], s.pick, function (v) { setS('pick', v); }, { key: 'pick' }));
-      var r2 = h('div', { class: 'field-row' });
-      r2.appendChild(field('Class size', stepper(s.classSize, range(1, 40), function (v) { setS('classSize', v); }, { key: 'size' })));
-      var nAbsent = absentTotal(s);
-      r2.appendChild(field('Absent today', h('button', { type: 'button', class: 'btn', 'data-fk': 'absent', onclick: openAbsent }, nAbsent ? plural(nAbsent, 'number') : 'None')));
-      rp.appendChild(r2);
-      if (s.method === 'pick') {
-        rp.appendChild(h('div', { class: 'field-row' },
-          field('No repeats', seg([[true, 'On'], [false, 'Off']], s.noRepeats, function (v) { setS('noRepeats', v); }, { key: 'nr' })),
-          field('Pick animation', seg([['off', 'Off'], ['short', 'Short'], ['long', 'Long']], s.pickAnim, function (v) { setS('pickAnim', v); }, { key: 'pa' }))));
-      }
-      left.appendChild(rp);
-    }
+    /* Levels: tick a level to play it; its points sit beside it. */
+    page.appendChild(section('Levels', counts.levels.map(function (l) {
+      var on = used.indexOf(l) >= 0;
+      return row(
+        h('button', { type: 'button', class: 'lv-toggle', role: 'checkbox', 'aria-checked': String(on), 'aria-label': 'Play ' + lvName(l), 'data-fk': 'lv:' + l, onclick: function () { toggleLevel(l); } },
+          h('span', { class: 'box', 'aria-hidden': 'true' }), lvChip(l)),
+        [stepper(s.points[l - 1], range(0, 10), function (v) { var pts = s.points.slice(); pts[l - 1] = v; setS('points', pts); }, { key: 'pts' + l, label: lvName(l) + ' points' }),
+          h('span', { class: 'row-unit', text: s.points[l - 1] === 1 ? 'point' : 'points' }),
+          h('span', { class: 'row-note', text: plural(counts.counts[l], 'question') })],
+        'row-level' + (on ? '' : ' is-off'));
+    })));
 
     /* Rounds */
-    var rd = h('div', { class: 'group' }, h('h2', { class: 'group-title', text: 'Rounds' }),
-      seg([['level', 'One per level'], ['board', 'Board']], s.layout, function (v) { setS('layout', v); }, { key: 'layout', label: 'Round layout' }));
-    var untilList = [0].concat(range(1, 30));
-    var untilFmt = function (v) { return v === 0 ? 'All' : String(v); };
+    var rd = [row('Layout', seg([['level', 'One per level'], ['board', 'Board']], s.layout, put('layout'), { key: 'layout', label: 'Round layout' }))];
     if (s.layout === 'level') {
-      rd.appendChild(h('div', { class: 'field-row' },
-        field('Rounds', stepper(s.rounds === 0 ? 0 : s.rounds, range(1, 30).concat([0]), function (v) { setS('rounds', v); }, { key: 'rounds', format: untilFmt }))));
+      rd.push(row('Rounds', stepper(s.rounds, range(1, 30).concat([0]), put('rounds'), { key: 'rounds', format: untilFmt, label: 'Rounds' })));
     } else {
-      rd.appendChild(h('div', { class: 'field-row' },
-        field('Problems per level', seg(range(1, 6).map(function (n) { return [n, String(n)]; }), s.perLevel, function (v) { setS('perLevel', v); }, { key: 'per', fit: true })),
-        field('Boards', stepper(s.boards, range(1, 10).concat([0]), function (v) { setS('boards', v); }, { key: 'boards', format: untilFmt })),
-        field('Number the problems', seg([[false, 'Off'], [true, 'On']], s.numbered, function (v) { setS('numbered', v); }, { key: 'num' }))));
+      rd.push(row('Problems per level', stepper(s.perLevel, range(1, 6), put('perLevel'), { key: 'per', label: 'Problems per level' })));
+      rd.push(row('Boards', stepper(s.boards, range(1, 10).concat([0]), put('boards'), { key: 'boards', format: untilFmt, label: 'Boards' })));
+      rd.push(row('Number the problems', onOff(s.numbered, put('numbered'), 'num')));
     }
-    void untilList;
-    right.appendChild(rd);
+    page.appendChild(section('Rounds', rd));
 
-    /* Levels */
-    var lvGroup = h('div', { class: 'group' }, h('h2', { class: 'group-title', text: 'Levels' }));
-    var picks = h('div', { class: 'level-picks' });
-    counts.levels.forEach(function (l) {
-      var on = used.indexOf(l) >= 0;
-      picks.appendChild(h('div', { class: 'level-pick lv-' + l + (on ? ' is-on' : '') },
-        h('button', { type: 'button', class: 'head', 'aria-pressed': String(on), 'data-fk': 'lv:' + l, onclick: function () { toggleLevel(l); } },
-          h('span', { text: lvName(l) }), chiliEl(l)),
-        h('div', { class: 'body' },
-          h('span', { class: 'count', text: plural(counts.counts[l], 'question') }),
-          h('span', { class: 'pts' }, h('span', { class: 'label', text: 'Points' }),
-            stepper(s.points[l - 1], range(0, 10), function (v) { var pts = s.points.slice(); pts[l - 1] = v; setS('points', pts); }, { small: true, key: 'pts' + l })))));
-    });
-    lvGroup.appendChild(picks);
-    right.appendChild(lvGroup);
+    /* Scoring */
+    var sc = [];
+    if (s.who !== 'players') sc.push(row('Method', seg([['pick', 'Random pick'], ['count', 'Count correct']], s.method, put('method'), { key: 'method', label: 'Scoring' })));
+    if ((s.who === 'teams' && s.method === 'count') || s.who === 'players') {
+      sc.push(row('Count', seg([['heat', 'By heat'], ['plain', 'Plain count']], s.count, put('count'), { key: 'count' })));
+      if (s.count === 'plain' && s.who === 'teams') sc.push(row('Points each', stepper(s.plainPoints, range(1, 5), put('plainPoints'), { key: 'pp' })));
+    }
+    if (s.who === 'class' && s.method === 'count') {
+      sc.push(row('Class wins the round at', stepper(s.classTarget, [50, 60, 70, 80, 90, 100], put('classTarget'), { key: 'target', format: function (v) { return v + '%'; } })));
+    }
+    if (s.who === 'class' && s.method === 'pick') {
+      sc.push(row('On a miss, the game earns', seg([['one', '1 point'], ['level', "The level's points"]], s.gameEarns, put('gameEarns'), { key: 'ge' })));
+    }
+    if (s.who !== 'players' && (s.method === 'pick' || s.who === 'class')) {
+      if (s.who === 'teams') sc.push(row('Pick', seg([['seat', 'One seat per team'], ['class', 'One from the class']], s.pick, put('pick'), { key: 'pick' })));
+      sc.push(row('Class size', stepper(s.classSize, range(1, 40), put('classSize'), { key: 'size' })));
+      var nAbsent = absentTotal(s);
+      sc.push(row('Absent today', h('button', { type: 'button', class: 'btn', 'data-fk': 'absent', onclick: openAbsent }, nAbsent ? plural(nAbsent, 'number') : 'None')));
+      if (s.method === 'pick') {
+        sc.push(row('No repeats', onOff(s.noRepeats, put('noRepeats'), 'nr')));
+        sc.push(row('Pick animation', seg([['off', 'Off'], ['short', 'Short'], ['long', 'Long']], s.pickAnim, put('pickAnim'), { key: 'pa' })));
+      }
+    }
+    page.appendChild(section('Scoring', sc));
 
     /* Timer */
-    var tm = h('div', { class: 'group' }, h('h2', { class: 'group-title', text: 'Timer' }));
-    var tr = h('div', { class: 'field-row' }, seg([[true, 'On'], [false, 'Off']], s.timerOn, function (v) { setS('timerOn', v); }, { key: 'timer', label: 'Timer' }));
+    var tm = [row('Timer', onOff(s.timerOn, put('timerOn'), 'timer'))];
     if (s.timerOn) {
-      if (s.layout === 'level') tr.appendChild(field('Round time', stepper(s.roundTime, ROUND_TIMES, function (v) { setS('roundTime', v); }, { key: 'rt', format: fmtTime })));
-      else tr.appendChild(field('Board time', stepper(s.boardTime, range(1, 30), function (v) { setS('boardTime', v); }, { key: 'bt', format: function (v) { return v + ' min'; } })));
+      if (s.layout === 'level') tm.push(row('Round time', stepper(s.roundTime, ROUND_TIMES, put('roundTime'), { key: 'rt', format: fmtTime })));
+      else tm.push(row('Board time', stepper(s.boardTime, range(1, 30), put('boardTime'), { key: 'bt', format: function (v) { return v + ' min'; } })));
+      tm.push(row('Starts', seg([['next', 'When I press Next'], ['auto', 'Right away']], s.timerStart, put('timerStart'), { key: 'ts' })));
+      tm.push(row("When time's up", seg([['stop', 'Stop'], ['overtime', 'Overtime']], s.timeUp, put('timeUp'), { key: 'tu' })));
     }
-    tm.appendChild(tr);
-    if (s.timerOn) {
-      tm.appendChild(h('div', { class: 'field-row' },
-        field('Start', seg([['next', 'When I press Next'], ['auto', 'Right away']], s.timerStart, function (v) { setS('timerStart', v); }, { key: 'ts' })),
-        field("When time's up", seg([['stop', 'Stop'], ['overtime', 'Overtime']], s.timeUp, function (v) { setS('timeUp', v); }, { key: 'tu' }))));
-    }
-    right.appendChild(tm);
-
-    wrap.appendChild(h('div', { class: 'setup-body' }, left, right));
+    page.appendChild(section('Timer', tm));
 
     /* More settings */
     var more = h('details', { class: 'more', open: !!app.ui.moreOpen, ontoggle: function () { app.ui.moreOpen = more.open; } },
-      h('summary', null, 'More settings', icon('down')));
-    var mb = h('div', { class: 'more-body' });
-    var m1 = h('div', { class: 'setup-col' }), m2 = h('div', { class: 'setup-col' });
-    m1.appendChild(field('Question order', seg([['shuffle', 'Shuffled'], ['inorder', 'In order']], s.order, function (v) { setS('order', v); }, { key: 'order' })));
-    m1.appendChild(field('When a level runs out', seg([['keep', 'Keep playing'], ['end', 'End the game']], s.runOut, function (v) { setS('runOut', v); }, { key: 'ro' })));
-    if (hasMC) m1.appendChild(field('Multiple-choice options', seg([[true, 'Show'], [false, 'Hide']], s.showOptions, function (v) { setS('showOptions', v); }, { key: 'so' })));
-    m1.appendChild(field('Reveal', seg([['all', 'All at once'], ['one', 'One level at a time']], s.reveal, function (v) { setS('reveal', v); }, { key: 'rv' })));
-    m1.appendChild(h('div', { class: 'field-row' },
-      field('Solutions', seg([[true, 'On'], [false, 'Off']], s.solutions, function (v) { setS('solutions', v); }, { key: 'sol' })),
-      field('Common mistake', seg([[true, 'On'], [false, 'Off']], s.mistakes, function (v) { setS('mistakes', v); }, { key: 'mis' }))));
+      h('summary', null, h('span', { text: 'More settings' }), icon('down')));
     var names = h('div', { class: 'name-grid' });
     range(1, 5).forEach(function (l) {
       var inp = h('input', { class: 'inp', type: 'text', maxlength: '16', placeholder: L.level(l).name, 'aria-label': 'Name for ' + L.level(l).name, value: app.prefs.names[l] || '',
@@ -1336,50 +1331,56 @@
         onchange: function () { render(); } });
       names.appendChild(inp);
     });
-    m2.appendChild(field('Level names on this computer', names));
-    m2.appendChild(displayFields());
-    m2.appendChild(field('Celebration', seg([[true, 'On'], [false, 'Off']], s.celebration, function (v) { setS('celebration', v); }, { key: 'cel' })));
-    m2.appendChild(h('div', null, h('button', { type: 'button', class: 'btn', onclick: restoreDefaults }, 'Restore defaults')));
-    mb.appendChild(m1);
-    mb.appendChild(m2);
-    more.appendChild(mb);
-    wrap.appendChild(more);
+    more.appendChild(section('Game',
+      row('Question order', seg([['shuffle', 'Shuffled'], ['inorder', 'In order']], s.order, put('order'), { key: 'order' })),
+      row('When a level runs out', seg([['keep', 'Keep playing'], ['end', 'End the game']], s.runOut, put('runOut'), { key: 'ro' })),
+      hasMC ? row('Multiple-choice options', seg([[true, 'Show'], [false, 'Hide']], s.showOptions, put('showOptions'), { key: 'so' })) : null,
+      row('Reveal', seg([['all', 'All at once'], ['one', 'One level at a time']], s.reveal, put('reveal'), { key: 'rv' })),
+      row('Solutions', onOff(s.solutions, put('solutions'), 'sol')),
+      row('Common mistake', onOff(s.mistakes, put('mistakes'), 'mis')),
+      row('Celebration', onOff(s.celebration, put('celebration'), 'cel'))));
+    more.appendChild(section('This computer',
+      displayRows(),
+      row('Level names', names),
+      row('', h('button', { type: 'button', class: 'btn', onclick: restoreDefaults }, 'Restore defaults'))));
+    page.appendChild(more);
 
     /* Footer */
     var warns = (app.parsed ? app.parsed.warnings : []).concat(gameWarnings(set));
-    wrap.appendChild(h('div', { class: 'setup-foot' },
+    wrap.appendChild(h('div', { class: 'setup-foot' }, h('div', { class: 'setup-foot-in' },
       h('button', { type: 'button', class: 'btn btn-lg btn-quiet', onclick: function () { app.screen = 'start'; render(); } }, icon('back'), 'Back'),
       msgList(warns, function (m) { app.screen = 'start'; render(); jumpToLine($('.paste'), m.line); }),
       h('div', { class: 'foot-actions' },
         app.game && !app.game.over ? h('button', { type: 'button', class: 'btn btn-lg', onclick: resumeGame }, 'Resume game') : null,
-        h('button', { type: 'button', class: 'btn btn-primary btn-lg', 'data-fk': 'play', onclick: startPressed }, warns.length ? 'Play anyway' : 'Play'))));
+        h('button', { type: 'button', class: 'btn btn-primary btn-lg', 'data-fk': 'play', onclick: startPressed }, warns.length ? 'Play anyway' : 'Play')))));
     return wrap;
   }
 
-  function displayFields() {
+  // Text size, motion and sound belong to this computer; Setup and the in-game settings share these rows.
+  function displayRows() {
     var p = app.prefs;
-    return h('div', { class: 'setup-col' },
-      field('Text size', seg([['normal', 'Normal'], ['large', 'Large'], ['xl', 'Extra large']], p.textSize, function (v) { p.textSize = v; savePrefs(); render(); }, { key: 'tsz' })),
-      field('Motion', seg([['full', 'Full'], ['reduced', 'Reduced']], p.motion, function (v) { p.motion = v; savePrefs(); render(); }, { key: 'mo' })),
-      h('div', { class: 'field-row' },
-        field('Sound', seg([[true, 'On'], [false, 'Off']], p.sound, function (v) { p.sound = v; savePrefs(); render(); if (v) Sound.play('tap'); }, { key: 'snd' })),
-        p.sound ? field('Volume', h('input', { type: 'range', class: 'range', min: '0', max: '1', step: '0.05', value: String(p.volume), 'aria-label': 'Volume',
-          onchange: function (e) { p.volume = +e.target.value; savePrefs(); Sound.setVolume(p.volume); Sound.play('tap'); } })) : null));
+    return [
+      row('Text size', seg([['normal', 'Normal'], ['large', 'Large'], ['xl', 'Extra large']], p.textSize, function (v) { p.textSize = v; savePrefs(); render(); }, { key: 'tsz' })),
+      row('Motion', seg([['full', 'Full'], ['reduced', 'Reduced']], p.motion, function (v) { p.motion = v; savePrefs(); render(); }, { key: 'mo' })),
+      row('Sound', [
+        onOff(p.sound, function (v) { p.sound = v; savePrefs(); render(); if (v) Sound.play('tap'); }, 'snd'),
+        p.sound ? h('input', { type: 'range', class: 'range', min: '0', max: '1', step: '0.05', value: String(p.volume), 'aria-label': 'Volume',
+          onchange: function (e) { p.volume = +e.target.value; savePrefs(); Sound.setVolume(p.volume); Sound.play('tap'); } }) : null])
+    ];
   }
 
-  function teamChip(t, seats) {
+  function teamLine(t, seats, bySeat) {
     var s = app.settings, tm = s.teams[t];
     var inp = h('input', { class: 'inp', type: 'text', maxlength: '14', value: tm.name, placeholder: TEAM_NAMES[t], 'aria-label': 'Team ' + (t + 1) + ' name',
       oninput: function () { s.teams[t].name = inp.value; saveSettings(); } });
-    var chip = h('div', { class: 'team-chip', style: { '--team': TEAM_COLORS[tm.color] } },
-      h('div', { class: 'top' },
-        h('button', { type: 'button', class: 'swatch', 'aria-label': 'Change team ' + (t + 1) + ' color', title: 'Change color', 'data-fk': 'sw' + t, onclick: function () { cycleColor(t); } }),
-        inp));
-    if (s.who === 'teams' && s.method === 'pick' && s.pick === 'seat') {
-      chip.appendChild(h('div', { class: 'seats' }, h('span', { class: 'label', text: 'Seats' }),
-        stepper(seats[t], range(1, 10), function (v) { var all = seatsFor(s).slice(); all[t] = v; s.seats = all; saveSettings(); render(); }, { small: true, key: 'seat' + t })));
+    var line = h('div', { class: 'team-line', style: { '--team': TEAM_COLORS[tm.color] } },
+      h('button', { type: 'button', class: 'swatch', 'aria-label': 'Change team ' + (t + 1) + ' color', title: 'Change color', 'data-fk': 'sw' + t, onclick: function () { cycleColor(t); } }),
+      inp);
+    if (bySeat) {
+      line.appendChild(stepper(seats[t], range(1, 10), function (v) { var all = seatsFor(s).slice(); all[t] = v; s.seats = all; saveSettings(); render(); },
+        { key: 'seat' + t, label: 'Team ' + (t + 1) + ' seats' }));
     }
-    return chip;
+    return line;
   }
 
   function cycleColor(t) {
@@ -1580,7 +1581,10 @@
     var fresh = revealed && app.ui.fx.revealed && app.ui.fx.revealed[l];
     if (showOpts) {
       // The reveal fills the right option in the level color; no second answer band.
-      var ol = h('ol', { class: 'opts' + (perm.length === 4 ? ' is-pairs' : '') + (revealed ? ' is-revealed' : '') });
+      // Short options always sit two to a row (A B / C D), so every card's options take the same shape.
+      var texts = perm.map(function (oi) { return oi === 0 ? q.answer : q.wrong[oi - 1]; });
+      var pairs = perm.length >= 2 && texts.every(function (t) { return String(t).length <= 14; });
+      var ol = h('ol', { class: 'opts' + (pairs ? ' is-pairs' : '') + (revealed ? ' is-revealed' : '') });
       perm.forEach(function (oi, k) {
         var text = oi === 0 ? q.answer : q.wrong[oi - 1];
         var right = revealed && oi === 0;
@@ -1907,7 +1911,7 @@
     var g = app.game, side = g.sides[i];
     openModal(function (close) {
       var name = h('input', { class: 'inp', type: 'text', maxlength: '14', value: side.name, 'aria-label': 'Name', 'data-autofocus': '1' });
-      var score = h('input', { class: 'inp', type: 'number', value: String(side.score), 'aria-label': 'Score', inputmode: 'numeric' });
+      var score = h('input', { class: 'inp inp-short', type: 'number', value: String(side.score), 'aria-label': 'Score', inputmode: 'numeric' });
       function save() {
         pushHistory();
         side.name = name.value.trim() || side.name;
@@ -1922,7 +1926,7 @@
       score.addEventListener('keydown', function (e) { if (e.key === 'Enter') save(); });
       return [
         h('h2', { text: playerLabel(side) }),
-        h('div', { class: 'ai-grid' }, field('Name', name), field('Score', score)),
+        section(null, row('Name', name), row('Score', score)),
         h('div', { class: 'modal-actions' },
           h('button', { type: 'button', class: 'btn btn-lg', onclick: close }, 'Cancel'),
           h('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: save }, 'Save'))
@@ -1948,12 +1952,12 @@
     var sheet = h('aside', { class: 'sheet', role: 'dialog', 'aria-label': 'Settings', 'aria-modal': 'true' },
       h('div', { class: 'sheet-head' }, h('h2', { text: 'Settings' }),
         h('button', { type: 'button', class: 'btn btn-icon', 'aria-label': 'Close settings', 'data-autofocus': '1', onclick: closeSheet }, icon('close'))),
-      field('Timer', seg([[true, 'On'], [false, 'Off']], g ? g.cfg.timerOn : s.timerOn, timerSet, { key: 'sh-timer' })),
-      field('Reveal', seg([['all', 'All at once'], ['one', 'One level at a time']], g ? g.cfg.reveal : s.reveal, function (v) { setBoth('reveal', v); }, { key: 'sh-rv' })),
-      h('div', { class: 'field-row' },
-        field('Solutions', seg([[true, 'On'], [false, 'Off']], g ? g.cfg.solutions : s.solutions, function (v) { setBoth('solutions', v); }, { key: 'sh-sol' })),
-        field('Common mistake', seg([[true, 'On'], [false, 'Off']], g ? g.cfg.mistakes : s.mistakes, function (v) { setBoth('mistakes', v); }, { key: 'sh-mis' }))),
-      displayFields(),
+      section(null,
+        row('Timer', onOff(g ? g.cfg.timerOn : s.timerOn, timerSet, 'sh-timer')),
+        row('Reveal', seg([['all', 'All at once'], ['one', 'One level at a time']], g ? g.cfg.reveal : s.reveal, function (v) { setBoth('reveal', v); }, { key: 'sh-rv' })),
+        row('Solutions', onOff(g ? g.cfg.solutions : s.solutions, function (v) { setBoth('solutions', v); }, 'sh-sol')),
+        row('Common mistake', onOff(g ? g.cfg.mistakes : s.mistakes, function (v) { setBoth('mistakes', v); }, 'sh-mis')),
+        displayRows()),
       h('div', { class: 'sheet-actions' },
         h('button', { type: 'button', class: 'btn', onclick: toggleFull }, icon('full'), isFull ? 'Leave full screen' : 'Full screen'),
         h('button', { type: 'button', class: 'btn', onclick: function () { closeSheet(); stopTimer(); persist(); app.screen = 'setup'; render(); } }, 'Back to Setup'),
@@ -2343,26 +2347,29 @@
         checks = nc;
       }
       function toggles() {
-        return h('div', { class: 'field-row' },
-          field('Solutions', seg([[true, 'Yes'], [false, 'No']], f.solutions, function (v) { f.solutions = v; redrawToggles(); update(); }, { key: 'ai-sol' })),
-          field('Hints', seg([[true, 'Yes'], [false, 'No']], f.hints, function (v) { f.hints = v; redrawToggles(); update(); }, { key: 'ai-hint' })),
-          f.type !== 'open' ? field('WHY notes', seg([[true, 'Yes'], [false, 'No']], f.why, function (v) { f.why = v; redrawToggles(); update(); }, { key: 'ai-why' })) : null);
+        var yn = function (k, key) { return seg([[true, 'Yes'], [false, 'No']], f[k], function (v) { f[k] = v; redrawToggles(); update(); }, { key: key }); };
+        return h('div', { class: 'ai-toggles' },
+          row('Solutions', yn('solutions', 'ai-sol')),
+          row('Hints', yn('hints', 'ai-hint')),
+          f.type !== 'open' ? row('WHY notes', yn('why', 'ai-why')) : null);
       }
       typeSeg = h('div');
       checks = h('div');
-      var grid = h('div', { class: 'ai-grid' },
-        field('Topic or text', topic, 'wide'),
-        field('Grade', grade),
-        field('Questions per level', countSel),
-        field('Levels', lvBox, 'wide'),
-        field('Answers', typeSeg, 'wide'),
-        h('div', { class: 'wide' }, checks));
+      grade.classList.add('inp-short');
+      countSel.classList.add('inp-short');
+      var grid = section(null,
+        row('Topic or text', topic),
+        row('Grade', grade),
+        row('Questions per level', countSel),
+        row('Levels', lvBox),
+        row('Answers', typeSeg),
+        checks,
+        row('Prompt', out));
       setTimeout(function () { redrawToggles(); update(); }, 0);
       return [
         h('h2', { text: 'AI instructions' }),
         h('p', { text: 'Fill in the blanks, copy the prompt into any AI chatbot, then paste its set into the big box.' }),
         grid,
-        field('Prompt', out),
         h('div', { class: 'modal-actions' },
           msg,
           h('button', { type: 'button', class: 'btn btn-lg', onclick: close }, 'Close'),

@@ -106,7 +106,7 @@ During the pick, numbers flicker in a large ink circle, then land with a sound. 
 | Screen | Holds |
 | --- | --- |
 | Start | The title, the big paste box, **Open file**, **Open in editor**, **AI instructions**, **Load example**, the recent-sets list, and the error list when a set has problems. **Next** goes to Setup. |
-| Setup | Who's playing (with team names, colors and seats), round layout, levels to use, scoring method, timer and **Play**. Every choice is a large segmented control, as in Treasure Hunt. Settings are remembered. |
+| Setup | One centered page in sections: Players, Levels, Rounds, Scoring, Timer, then a folded **More settings**. Every setting is one row on a shared grid: its label on the left, its control on the right, with thin rules between rows. A row appears only when it applies. **Back** and **Play** stay pinned at the bottom. Settings are remembered. |
 | Play | The problem cards or the board on top, the step button and timer to the side, the scoreboard along the bottom. Nothing else on screen. |
 | Scoring panel | Slides up over the bottom third of the Play screen and shows the controls for the chosen method. |
 | Settings sheet | Opened from a small gear on Play (or `S`). Holds the in-game settings: timer, reveal, display, sound, full screen, back to Setup, **End game**. |
@@ -116,7 +116,9 @@ During the pick, numbers flicker in a large ink circle, then land with a sound. 
 
 ## Settings
 
-Settings are saved in the browser and apply to the next game. Those marked "in game" can also change during play from the Settings sheet.
+Settings are saved in the browser and apply to the next game. Those marked "in game" can also change during play from the Settings sheet, which uses the same label-and-control rows as Setup.
+
+Controls (2026-12-08 redesign): segmented controls, steppers, inputs and buttons all share one height (about 50 px at 1920 × 1080) and one text size, so a row never wraps. Each segmented control gives its options equal widths. A level is turned on or off with a check box beside its pill, with its points stepper in the same row.
 
 | Group | Setting | Options | Default |
 | --- | --- | --- | --- |
@@ -329,18 +331,18 @@ A heat level is always shown by its name, its chili count and its color together
 
 ### Shapes and type
 
-- **Cards** are white with a thin light gray rule (about 2 px) and rounded corners, about 20 px apart. The level sits at the top left as a pill in the heat color: its chilis, then its name. All pills on screen share one size. No colored header bands and no heavy ink outlines.
+- **Columns, not boxes.** On the play screen each level is a plain white column, split from the next by one thin light gray rule (no box around it). Every column has the same parts in the same places: the level pill at the top left, the problem under it, and the options or answer along the bottom. All pills on screen share one size and one shape. When a long name like Ghost Pepper won't fit, every pill in the row puts its chilis above its name, so they still match. The zoomed problem is still a white card with a rounded rule. No colored header bands and no heavy ink outlines.
 - **Chilis** are small inline SVG: a curved red pod, a green cap and stem, and two short white highlight strokes. A level shows as many chilis as its number. On Extra Spicy and Ghost Pepper, chilis get a thin cream outline so they stand out.
 - **Lexend** everywhere (bundled `fonts/`, Verdana as the fallback). Level names and problems use weight 700. Labels use 400 to 500.
-- **Sizes** (at 1920 × 1080; scale with `vh`): problem text about 110 px with 3 cards, about 80 px with 5 cards, and at least 48 px on a full board (one shared size, so the board reads evenly). Level pills about 36 px. Nothing important is under 24 px.
-- **Answers** appear under the problem in weight 700 as a highlight the width of the answer, in the level's heat color (ink text, or cream on Ghost Pepper). For multiple choice, the right option is highlighted the same way and the others fade.
+- **Sizes** (at 1920 × 1080; scale with `vh`): every problem on screen shares one text size: the largest at which each short problem (an expression like 1,625 ÷ 22) fits on one line. That's about 110 px with 3 levels. Expressions never wrap. Only word problems wrap, at no more than the shared size. Level pills are about 36 px. Nothing important is under 24 px.
+- **Options and answers** sit along the bottom of every column at one shared size (0.6 of the problem size). Short options always go two to a row (A B / C D). An open answer appears in that same bottom spot as a highlight the width of the answer, in the level's heat color (ink text, or cream on Ghost Pepper). For multiple choice, the right option is highlighted the same way and the others fade.
 - **Solution and Mistake** buttons stay hidden until the pointer is over a problem (and always show in the zoomed problem), so the cards stay clean.
 - **Scoring tiles** are rounded tiles in the heat color with no borders. The chosen tile gets a thin ink ring and the team's other tiles fade. Picked numbers sit in a thin ink ring.
 - **The timer** is a large mm:ss in the top strip with a thin bar that drains. In the last 10 seconds, both turn chili red.
 - **Boards up** is a wide ink band with white text that sweeps across the middle of the screen, then settles.
 - **The celebration** on the end screen is the one flourish: small SVG chilis burst from the winner's chip and fall. Reduced motion swaps it for a fade.
 - No drop shadows, gradients, emoji or decorative icons beyond the chilis. Controls are tinted tiles with no borders and at least 44 px tall, as in Treasure Hunt.
-- Layouts are checked at 16:9, 16:10 and 4:3. On 4:3, five cards wrap the problem text instead of shrinking it below its minimum.
+- Layouts are checked at 16:9, 16:10 and 4:3. On 4:3 with five levels, the shared size gets smaller rather than breaking an expression across lines. Zoom shows any single problem full screen.
 - Tapping a problem (or pressing `Z` with a column focused) zooms it to fill the screen. Tap again to go back. This is mainly for board layouts on small projectors.
 
 ## Controls
