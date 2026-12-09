@@ -1,0 +1,25 @@
+# Showdown
+
+A chili-themed review game for a 5th grade class, played on a classroom projector. Every student answers every round on a whiteboard, picking a heat level (Mild, Medium, Spicy, and optionally Extra Spicy and Ghost Pepper). Scoring takes one or two clicks a round.
+
+Live (once built) at https://aaronrausch.github.io/showdown/ (GitHub Pages, deployed from `main`, repo root). A push to `main` updates the live site a minute or two later.
+
+## Status
+
+Not built yet. `PLAN.md` is the full spec: rounds, who plays, scoring, random picks, screens, settings, the shared question-set format, the look, controls, technical plan, build order and tests. Follow it. If something in it turns out not to work, ask before changing the design.
+
+## Working style
+
+Before a medium or large change, ask questions until the request is clear, then restate it in your own words before starting.
+
+## Rules that don't change
+
+- Plain HTML, CSS and JavaScript. No build step, no dependencies, no frameworks, no `fetch`. It must run from GitHub Pages and from a downloaded copy opened as a file.
+- `js/levels.js` and `js/sets.js` are shared with `aaronrausch/climb-the-ladder` and must stay identical in both repos. Whichever game is built first writes them; the other copies them. A fix to either goes into both.
+- The repo is public. No student names or student information, ever.
+- The look follows the teacher's chili slide (`docs/inspiration-slide.png`): cream paper `#FDF2D0`, heat headers `#FBE6A2` / `#ECB576` / `#EC8979` (plus Extra Spicy and Ghost Pepper, see `PLAN.md`), ink `#000000` outlines, Lexend, chilis drawn in SVG (never emoji). No drop shadows or gradients. Little text on screen. Nothing important under about 24 px at 1920 × 1080.
+- Copy `fonts/` (Lexend variable woff2 and OFL.txt) from `aaronrausch/treasure-hunt`. Team colors and segmented-control style also match Treasure Hunt.
+
+## Testing
+
+Serve the folder (`python3 -m http.server`) and check it at 1920 × 1080, 1366 × 768, 1280 × 800 and 1024 × 768. Run `node tests/sets.test.js`. The full checklist is in `PLAN.md`.
