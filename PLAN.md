@@ -80,7 +80,7 @@ Every scoring step can be undone (**Undo**, `Ctrl+Z`). Clicking a team's score o
 
 ### The scoreboard
 
-- **Teams:** a row of light gray team chips along the bottom, each with a team-color dot, the name and the score. The leader's chip gets a small chili above it.
+- **Teams:** a row of white team chips along the bottom, each with a team-color dot, the name and the score. The leader's whole chip fills with the team's color (ink for a player or the class). Nothing floats above the chips.
 - **Class vs. the game:** two big numbers, Class and Game.
 - **Players:** a compact row like the team chips, with names or numbers.
 
@@ -282,7 +282,7 @@ The parser checks the whole set before play and lists every problem with a line 
 | Error | `Line 12: HINT needs a question above it.` |
 | Error | `Line 15: this question has 7 options. Use 6 or fewer.` |
 | Warning | `Line 9: WHY has 3 notes, but the question has 2 wrong options. The extra note is skipped.` |
-| Warning | `Spicy has 2 questions. This game needs 3 at your settings.` (Each game adds its own checks like this one.) |
+| Warning | `Spicy has 2 questions. This game needs 3.` (Each game adds its own checks like this one.) |
 
 Errors block play. Warnings don't: the teacher can press **Play anyway**. A question before the first `LEVEL:` line is an error.
 
@@ -331,17 +331,19 @@ A heat level is always shown by its name, its chili count and its color together
 
 ### Shapes and type
 
-- **Columns, not boxes.** On the play screen each level is a plain white column, split from the next by one thin light gray rule (no box around it). Every column has the same parts in the same places: the level pill at the top left, the problem under it, and the options or answer along the bottom. All pills on screen share one size and one shape. When a long name like Ghost Pepper won't fit, every pill in the row puts its chilis above its name, so they still match. The zoomed problem is still a white card with a rounded rule. No colored header bands and no heavy ink outlines.
+- **One sheet, not boxes.** On the play screen the levels share one white sheet, split by thin light gray rules (no box around each). With 1 to 3 levels they are columns. With 4 they sit two by two. With 5 they sit three on top and two wider ones below. Every level has the same parts in the same places: the level pill at the top left, the problem under it, and the options or answer along the bottom. All pills on screen share one size. The zoomed problem is a white card. No colored header bands and no heavy ink outlines.
 - **Chilis** are small inline SVG: a curved red pod, a green cap and stem, and two short white highlight strokes. A level shows as many chilis as its number. On Extra Spicy and Ghost Pepper, chilis get a thin cream outline so they stand out.
 - **Lexend** everywhere (bundled `fonts/`, Verdana as the fallback). Level names and problems use weight 700. Labels use 400 to 500.
-- **Sizes** (at 1920 × 1080; scale with `vh`): every problem on screen shares one text size: the largest at which each short problem (an expression like 1,625 ÷ 22) fits on one line. That's about 110 px with 3 levels. Expressions never wrap. Only word problems wrap, at no more than the shared size. Level pills are about 36 px. Nothing important is under 24 px.
-- **Options and answers** sit along the bottom of every column at one shared size (0.6 of the problem size). Short options always go two to a row (A B / C D). An open answer appears in that same bottom spot as a highlight the width of the answer, in the level's heat color (ink text, or cream on Ghost Pepper). For multiple choice, the right option is highlighted the same way and the others fade.
+- **One type scale** (sizes at 1920 × 1080; everything scales with `vh`). Interface text uses five sizes and nothing else: 24 px text (buttons, labels, settings), 32 px names (level pills, teams, section titles), 48 px headings and answers, 78 px display (timer, wordmark) and one 130 px big number. Nothing is set smaller than 24 px. Setup, the settings sheet and pop-ups are sized in `vh` too, so their rows wrap the same way on every screen.
+- **Problem sizes** snap to a ladder (119, 97, 78, 60, 48, 39, 32 px; a board adds 28 and 24 px). Expressions like 1,625 ÷ 22 share the largest step at which each fits on one line, and never wrap. Word problems share one smaller reading step (60 px at most), wrap with even line spacing, and keep at least about 16 characters to a line. On one screen expressions are never more than twice the reading size. When something still won't fit at the smallest step, the layout changes before the text shrinks; the last resort is one problem shrinking on its own, and zoom shows it full size.
+- **Options and answers** sit along the bottom of every level. Answers use one size on every problem (48 px), and their room is held from the start, so nothing moves or resizes at the reveal. Options match the answer size under expressions and sit one step under the text for word problems. Short options go two to a row (A B / C D); where that doesn't fit they go one to a row before anything shrinks. An open answer is a highlight the width of the answer, in the level's heat color (ink text, or cream on Ghost Pepper). For multiple choice, the right option is highlighted the same way and the others fade.
 - **Solution and Mistake** buttons stay hidden until the pointer is over a problem (and always show in the zoomed problem), so the cards stay clean.
-- **Scoring tiles** are rounded tiles in the heat color with no borders. The chosen tile gets a thin ink ring and the team's other tiles fade. Picked numbers sit in a thin ink ring.
+- **Scoring tiles** are large rounded tiles in the heat color showing only the level's chilis (the name is the tooltip and the spoken label), all one size. The chosen tile gets a thin ink ring and the team's other tiles fade. Picked numbers sit in a thin ink ring.
+- **The answer key.** When more than three problems are on screen (four or five levels, or a board), scoring replaces them with an answer key: each level's pill and its answers, large, and the scoring tiles take the room. A board's key keeps the board's rows. The problems come back when the points are added, or when the panel is hidden. With up to three problems they stay on screen and drop one size step at most.
 - **The timer** is a large mm:ss in the top strip with a thin bar that drains. In the last 10 seconds, both turn chili red.
 - **Boards up** is a wide ink band with white text that sweeps across the middle of the screen, then settles.
 - **The celebration** on the end screen is the one flourish: small SVG chilis burst from the winner's chip and fall. Reduced motion swaps it for a fade.
-- No drop shadows, gradients, emoji or decorative icons beyond the chilis. Controls are tinted tiles with no borders and at least 44 px tall, as in Treasure Hunt.
+- **Depth is barely there** (asked for on 2026-12-09): the page is a hair off white with a paper grain you only notice up close; sheets, chips and buttons are white with soft shadows a few percent strong; tracks and text boxes are set in slightly; heat colors get a whisper of sheen. Never a visible drop shadow or gradient. No emoji or decorative icons beyond the chilis. Controls are at least 44 px tall.
 - Layouts are checked at 16:9, 16:10 and 4:3. On 4:3 with five levels, the shared size gets smaller rather than breaking an expression across lines. Zoom shows any single problem full screen.
 - Tapping a problem (or pressing `Z` with a column focused) zooms it to fill the screen. Tap again to go back. This is mainly for board layouts on small projectors.
 
@@ -416,6 +418,7 @@ Each step ends with something the teacher can open and try.
 - Check multiple choice shown and hidden, IMAGE, TIME, a level running out, ties, **Pick again**, absent numbers, undo after each step, and a reload in the middle of a round.
 - Run `node tests/sets.test.js`: every error and warning message, the example set, CSV with quoted commas, cells pasted from Google Sheets, a file with a byte-order mark, and Windows line endings.
 - Stand at the back of the room (or zoom out to match): every problem and answer must be easy to read.
+- Play a set that mixes short sums with long word problems and multiple choice, at 3, 4 and 5 levels and on a board: sizes come from the type scale, nothing is cut off, and the answer key shows while scoring.
 - The console shows no errors.
 
 ## Later ideas (not in the first version)

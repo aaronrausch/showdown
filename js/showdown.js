@@ -11,8 +11,7 @@
   var TEAM_NAMES = ['Red', 'Blue', 'Green', 'Gold', 'Purple', 'Sky'];
   var ROUND_TIMES = [15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 420, 480, 540, 600];
   var TEXT_SCALE = { normal: 0.86, large: 1, xl: 1.17 };
-  var CARD_MAX_VH = { 1: 15, 2: 12.4, 3: 10.2, 4: 8.6, 5: 7.4 };
-  var BOARD_MAX_VH = { 1: 9, 2: 7.6, 3: 6.6, 4: 5.8, 5: 5.2, 6: 4.8 };
+  var BOARD_TOP = { 1: 9, 2: 7.2, 3: 7.2, 4: 5.6, 5: 5.6, 6: 4.4 }; // largest problem size on a board, by problems per level (vh)
   var PICK_MS = { off: 0, short: 1000, long: 2000 };
 
   /* ---------- storage ---------- */
@@ -65,7 +64,12 @@
     if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
     el.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
   }
-  function math(tag, cls, text) { return h(tag, { class: cls, html: S.formatMath(text) }); }
+  function math(tag, cls, text) {
+    var el = h(tag, { class: cls, html: S.formatMath(text) });
+    // A fraction standing alone (an answer of 1/4) is drawn larger than one inside a line of text.
+    if (el.childNodes.length === 1 && el.firstChild.nodeType === 1 && el.firstChild.classList.contains('frac')) el.firstChild.classList.add('frac-solo');
+    return el;
+  }
 
   var ICONS = {
     gear: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -946,27 +950,125 @@
     if (anyOver(parts)) box.classList.add('is-floor');
   }
 
-  // Every problem on screen shares one text size: the largest at which each short problem
-  // (an expression like 1,625 ÷ 22) fits on one line. Short problems never wrap.
-  // Long ones (word problems) wrap, at no more than that shared size.
-  function fitShared(boxes, max, floor) {
+  // A word problem, as opposed to an expression like 1,625 ÷ 22: three or more words, or simply long.
+  function isProse(text) {
+    var words = text.match(/[A-Za-z]{2,}/g);
+    return text.length > 30 || (!!words && words.length >= 3);
+  }
+
+  // q: the problem; o: its options; a: its answer (defaults to the option size).
+  function setSize(b, q, o, a) { b.style.fontSize = q + 'px'; b.style.setProperty('--o', o + 'px'); b.style.setProperty('--a', (a || o) + 'px'); }
+
+  var MIN_LINE = 16; // a word problem's lines hold at least about this many characters
+
+  // Problem text snaps to a short ladder of sizes (in vh), so rounds look alike and a size only ever
+  // changes by one clear step. 4.4, 3 and 2.2 are also the app's heading, name and text sizes (--t-3, --t-2, --t-1).
+  var STEPS = [11, 9, 7.2, 5.6, 4.4, 3.6, 3, 2.6, 2.2];
+  function stepAtOrBelow(v) { for (var i = 0; i < STEPS.length; i++) if (STEPS[i] <= v + 0.001) return STEPS[i]; return STEPS[STEPS.length - 1]; }
+  function stepBelow(v) { return STEPS[Math.min(STEPS.length - 1, STEPS.indexOf(v) + 1)]; }
+
+  // Text sizes for the problems on screen together:
+  //  - expressions share one large size and each stays on one line;
+  //  - word problems share one smaller reading size and wrap into lines of a comfortable length;
+  //  - the two stay in proportion: expressions are never more than twice the reading size;
+  //  - answers share one size on every problem; options match it under expressions and follow the text under word problems;
+  //  - options that don't fit two to a row go one to a row before anything shrinks.
+  // o: { unit: px per vh (with the text-size setting), top / read: largest steps for expressions / word problems,
+  //      ans: largest answer step, floor: smallest step }
+  function fitGroup(boxes, o) {
     if (!boxes.length) return;
-    var fitted = boxes.map(function (b) {
-      var q = $('.q', b), long = !!q && q.textContent.trim().length > 24;
-      b.classList.remove('is-tight');
-      fit(b, [b], max, long ? max * 0.6 : floor, floor);
-      // Last resort (a long word problem with options on a small screen): go below the floor
-      // rather than cut anything off. Zoom still shows it full size.
-      if (anyOver([b])) {
-        b.classList.add('is-tight');
-        var s = parseFloat(b.style.fontSize) || floor;
-        while (anyOver([b]) && s > 11) { s = Math.max(11, s * 0.92); b.style.fontSize = s + 'px'; }
-      }
-      return { b: b, s: parseFloat(b.style.fontSize) || max, long: long };
+    var steps = STEPS.filter(function (s) { return s <= o.top && s >= o.floor; });
+    var floor = steps[steps.length - 1];
+    var items = boxes.map(function (b) {
+      var q = $('.q', b);
+      b.classList.remove('is-tight', 'is-floor', 'nowrap', 'is-prose', 'is-list');
+      return { b: b, prose: !!q && isProse(q.textContent.trim()), pairs: !!$('.opts.is-pairs', b) };
     });
-    var short = fitted.filter(function (x) { return !x.long; }).map(function (x) { return x.s; });
-    var common = Math.min.apply(null, short.length ? short : fitted.map(function (x) { return x.s; }));
-    fitted.forEach(function (x) { if (x.s > common) x.b.style.fontSize = common + 'px'; });
+    // Does this box fit at these sizes? Options try two to a row first, then one to a row.
+    var fits = function (it, q, opt, ans) {
+      setSize(it.b, q * o.unit, opt * o.unit, ans * o.unit);
+      it.b.classList.remove('is-list');
+      if (!overflows(it.b)) return true;
+      if (!it.pairs) return false;
+      it.b.classList.add('is-list');
+      if (!overflows(it.b)) return true;
+      it.b.classList.remove('is-list');
+      return false;
+    };
+    var first = function (list, test) { for (var i = 0; i < list.length; i++) if (test(list[i])) return list[i]; return null; };
+    var exprs = function () { return items.filter(function (it) { return !it.prose; }); };
+
+    // Expressions: the largest step at which every one fits on its line. Answers are tried at their
+    // smallest here, so only the problem itself decides the size.
+    var big = steps[0];
+    exprs().forEach(function (it) {
+      var s = first(steps, function (s) { return fits(it, s, floor, floor); });
+      if (s === null) it.prose = true; // too long for one line at any size: wrap it like a word problem
+      else big = Math.min(big, s);
+    });
+
+    // Answers: one size on every problem, the largest that fits under the expressions.
+    var ansSteps = function (cap) {
+      var l = STEPS.filter(function (s) { return s <= Math.min(o.ans, cap) && s >= floor; });
+      return l.length ? l : [floor];
+    };
+    var ans = first(ansSteps(stepBelow(big)), function (a) { return exprs().every(function (it) { return fits(it, big, a, a); }); }) || floor;
+
+    // Word problems: the largest step at which every one fits, with lines of a comfortable length.
+    var read = Infinity;
+    var optFor = function (r, a) { return Math.min(a, stepBelow(r)); };
+    items.forEach(function (it) {
+      if (!it.prose) return;
+      it.b.classList.add('is-prose');
+      var cs = getComputedStyle(it.b);
+      var w = it.b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var cap = Math.min(o.read, big, w / (MIN_LINE * 0.52) / o.unit);
+      var tries = steps.filter(function (s) { return s <= cap + 0.001; });
+      if (!tries.length) tries = [floor];
+      var s = first(tries, function (s) { return fits(it, s, optFor(s, ans), ans); });
+      if (s !== null) { read = Math.min(read, s); return; }
+      // Last resort (a very long problem with options on a small screen): go below the smallest step
+      // rather than cut anything off. Zoom still shows it full size.
+      it.tight = true;
+      it.b.classList.add('is-tight');
+      if (it.pairs) it.b.classList.add('is-list');
+      var px = floor * o.unit, os = optFor(floor, ans) * o.unit, as = ans * o.unit;
+      if (it.pairs) { setSize(it.b, px, os, as); if (overflows(it.b)) it.b.classList.remove('is-list'); }
+      while (overflows(it.b) && px > 11) { px = Math.max(11, px * 0.94); os = Math.max(11, os * 0.94); as = Math.max(os, as * 0.94); setSize(it.b, px, os, as); }
+      if (overflows(it.b)) it.b.classList.add('is-floor');
+    });
+
+    if (isFinite(read)) { big = Math.min(big, stepAtOrBelow(read * 2)); ans = Math.min(ans, ansSteps(stepBelow(big))[0]); }
+    var anyList = false;
+    items.forEach(function (it) {
+      if (it.tight) return;
+      if (!it.prose) fits(it, big, ans, ans); else fits(it, read, optFor(read, ans), ans);
+      if (it.b.classList.contains('is-list')) anyList = true;
+    });
+    // One option layout on screen: if any level needs one to a row, the others follow where they fit.
+    if (anyList) items.forEach(function (it) {
+      if (!it.pairs || it.tight || it.b.classList.contains('is-list')) return;
+      it.b.classList.add('is-list');
+      if (overflows(it.b)) it.b.classList.remove('is-list');
+    });
+  }
+
+  // The answer key: every answer at one size, the largest step at which they all fit.
+  function fitKey(cards, boxes, unit) {
+    boxes.forEach(function (b) {
+      b.classList.remove('is-tight', 'is-floor', 'is-prose', 'is-list', 'nowrap');
+      var a = $('.ans, .opt.is-right', b);
+      if (a) a.style.whiteSpace = a.textContent.length <= 16 ? 'nowrap' : '';
+    });
+    var bodies = $all('.card-body', cards);
+    var steps = [5.6, 4.4, 3.6, 3, 2.6];
+    for (var i = 0; i < steps.length; i++) {
+      var s = steps[i] * unit;
+      boxes.forEach(function (b) { setSize(b, s, s, s); });
+      // Width is checked on each answer; height on the columns (a fraction may poke past its own line).
+      var wide = boxes.some(function (b) { return b.scrollWidth > b.clientWidth + 1; });
+      if (!wide && cards.scrollHeight <= cards.clientHeight + 1 && !bodies.some(overflows)) return;
+    }
   }
 
   // Level names never break or get cut off: the whole level pill (chilis and name) shrinks until the name fits.
@@ -1002,13 +1104,16 @@
     fitNames();
     var vh = window.innerHeight / 100;
     var scale = TEXT_SCALE[app.prefs.textSize] || 1;
+    var unit = vh * scale;
     $all('.cards[data-layout="level"]').forEach(function (cards) {
+      if (cards.classList.contains('is-key')) { fitKey(cards, $all('.card-body', cards), unit); return; }
       var n = +cards.getAttribute('data-n') || 3;
-      fitShared($all('.card-body', cards), (CARD_MAX_VH[n] || 7) * vh * scale, 2.8 * vh);
+      fitGroup($all('.card-body', cards), { unit: unit, top: n <= 2 ? 11 : 9, read: n <= 2 ? 7.2 : 5.6, ans: 4.4, floor: 3 });
     });
     $all('.cards[data-layout="board"]').forEach(function (cards) {
-      var per = +cards.getAttribute('data-per') || 3;
-      fitShared($all('.prob', cards), (BOARD_MAX_VH[per] || 4.8) * vh * scale, 2.4 * vh);
+      if (cards.classList.contains('is-key')) { fitKey(cards, $all('.prob[data-q]', cards), unit); return; }
+      var per = +cards.getAttribute('data-per') || 3, top = BOARD_TOP[per] || 4.4;
+      fitGroup($all('.prob', cards), { unit: unit, top: top, read: Math.min(4.4, stepBelow(top)), ans: 4.4, floor: 2.2 });
     });
     $all('.zoom .card-body').forEach(function (b) { fit(b, [b], 20 * vh * scale, 11 * vh, 3 * vh); });
   }
@@ -1228,10 +1333,11 @@
       h('div', { class: 'row-ctl' }, control));
   }
 
+  // A titled group of rows on one white sheet.
   function section(title) {
-    var sec = h('section', { class: 'sec' }, title ? h('h2', { class: 'sec-title', text: title }) : null);
-    for (var i = 1; i < arguments.length; i++) add(sec, arguments[i]);
-    return sec;
+    var body = h('div', { class: 'sec-body' });
+    for (var i = 1; i < arguments.length; i++) add(body, arguments[i]);
+    return h('section', { class: 'sec' }, title ? h('h2', { class: 'sec-title', text: title }) : null, body);
   }
 
   function onOff(value, onPick, key) {
@@ -1425,9 +1531,10 @@
     var same = short.every(function (l) { return c.counts[l] === c.counts[short[0]]; });
     var text;
     if (short.length === 1) text = lvName(short[0]) + ' has ' + plural(c.counts[short[0]], 'question') + '.';
+    else if (same && short.length === usedLevels(set).length) text = 'Each level has ' + plural(c.counts[short[0]], 'question') + '.';
     else if (same) text = listJoin(short.map(lvName)) + ' have ' + plural(c.counts[short[0]], 'question') + ' each.';
     else text = listJoin(short.map(function (l) { return lvName(l) + ' has ' + c.counts[l]; })) + '.';
-    return [{ kind: 'warning', line: 0, where: '', text: '', message: text + ' This game needs ' + need + ' at your settings.' }];
+    return [{ kind: 'warning', line: 0, where: '', text: '', message: text + ' This game needs ' + need + '.' }];
   }
 
   function absentTotal(s) {
@@ -1518,9 +1625,17 @@
 
   /* ---------- Play screen ---------- */
 
+  // Scoring with more than three problems on screen: there's no room to keep them readable beside the
+  // scoring panel, so they step aside for an answer key (each level and its answers, large) until the
+  // points are added. Hiding the panel brings the problems back.
+  function keyMode(g) {
+    if (g.step !== 'score' || app.ui.panelHidden) return false;
+    return g.levels.length * (g.cfg.layout === 'board' ? g.cfg.perLevel : 1) >= 4;
+  }
+
   function renderPlay() {
     var g = app.game, cfg = g.cfg;
-    var play = h('section', { class: 'screen play', 'aria-label': 'Showdown' });
+    var play = h('section', { class: 'screen play' + (keyMode(g) ? ' is-key' : ''), 'aria-label': 'Showdown' });
     play.appendChild(renderStrip(g));
     var stage = h('div', { class: 'stage' }, cfg.layout === 'board' ? renderBoard(g) : renderCards(g));
     play.appendChild(stage);
@@ -1600,6 +1715,8 @@
       });
       box.appendChild(ol);
     }
+    // Before the reveal the answer is already in place but invisible, so its room is held and nothing moves or resizes when it shows.
+    if (!revealed && !showOpts) box.appendChild(h('div', { class: 'ans is-ghost', 'aria-hidden': 'true' }, math('span', '', q.answer)));
     if (revealed) {
       if (!showOpts) box.appendChild(h('div', { class: 'ans' + (fresh ? ' is-new' : '') }, math('span', '', q.answer)));
       if (opts.notes) {
@@ -1656,7 +1773,9 @@
 
   function renderCards(g) {
     var n = g.levels.length;
-    var wrap = h('div', { class: 'cards', 'data-layout': 'level', 'data-n': String(n), style: { '--n': String(n) } });
+    // Four or five levels sit in a grid (2 × 2, or 3 over 2), or line up as an answer key while scoring.
+    var key = keyMode(g);
+    var wrap = h('div', { class: 'cards' + (key ? ' is-key' : n >= 4 ? ' is-grid' : ''), 'data-layout': 'level', 'data-n': String(n), style: { '--n': String(n) } });
     g.levels.forEach(function (l) {
       var ids = g.deal[l] || [];
       var id = ids[0];
@@ -1678,7 +1797,7 @@
 
   function renderBoard(g) {
     var cfg = g.cfg, n = g.levels.length, num = 0;
-    var wrap = h('div', { class: 'cards board', 'data-layout': 'board', 'data-n': String(n), 'data-per': String(cfg.perLevel), style: { '--n': String(n), '--per': String(cfg.perLevel) } });
+    var wrap = h('div', { class: 'cards board' + (keyMode(g) ? ' is-key' : ''), 'data-layout': 'board', 'data-n': String(n), 'data-per': String(cfg.perLevel), style: { '--n': String(n), '--per': String(cfg.perLevel) } });
     g.levels.forEach(function (l) {
       var ids = g.deal[l] || [];
       var card = h('article', { class: 'card board-col lv-' + l + (cfg.numbered ? ' is-numbered' : ''), 'data-level': String(l), 'aria-label': lvName(l) });
@@ -1748,8 +1867,7 @@
     return Object.keys(m.hit).some(function (k) { return m.hit[k]; }) || Object.keys(m.miss).some(function (k) { return m.miss[k]; });
   }
 
-  function tileEl(g, i, t, opts) {
-    opts = opts || {};
+  function tileEl(g, i, t) {
     var m = g.marks[i], c = markCount(m, t), radio = isRadio(g.cfg);
     var cls = 'tile';
     var label;
@@ -1759,14 +1877,14 @@
     if (c > 0) cls += ' is-on';
     // One choice per side: once something is chosen, the side's other tiles fade.
     else if (radio && sideMarked(m)) cls += ' is-dim';
-    var btn = h('button', { type: 'button', class: cls, 'aria-label': label + (c ? ', ' + c : ''), 'aria-pressed': radio ? String(c > 0) : null, 'data-fk': 'tile:' + i + ':' + t.type + t.level,
+    // A tile shows its level as color and chilis only: big enough to read from the back of the room.
+    var btn = h('button', { type: 'button', class: cls, title: label, 'aria-label': label + (c ? ', ' + c : ''), 'aria-pressed': radio ? String(c > 0) : null, 'data-fk': 'tile:' + i + ':' + t.type + t.level,
       onclick: function () { markTile(i, t); } });
     if (t.type === 'hit') {
       btn.appendChild(chiliEl(t.level));
-      if (!opts.compact) btn.appendChild(h('span', { class: 'tn', text: lvName(t.level) }));
     } else if (t.type === 'miss') {
       btn.appendChild(h('span', { class: 'x', text: '✗' }));
-      if (t.level && !opts.compact) btn.appendChild(h('span', { class: 'tn', text: lvName(t.level) }));
+      if (t.level) btn.appendChild(chiliEl(t.level));
     } else {
       btn.appendChild(h('span', { class: 'x', text: g.cfg.who === 'players' ? '✓' : '+' }));
     }
@@ -1874,7 +1992,7 @@
       ents.slice(gi * per, gi * per + per).forEach(function (i, k) {
         var focused = ents[app.ui.focus] === i;
         grp.appendChild(h('div', { class: 'pl-name' + (focused ? ' pl-row-focus' : '') }, h('span', { text: playerLabel(g.sides[i]) })));
-        tiles.forEach(function (t) { grp.appendChild(tileEl(g, i, t, { compact: true })); });
+        tiles.forEach(function (t) { grp.appendChild(tileEl(g, i, t)); });
         grp.appendChild(gainBadge(g, i, gains));
         void k;
       });
@@ -1908,9 +2026,8 @@
     if (side.color) { style['--team'] = side.color; style['--team-text'] = textOn(side.color); }
     else if (side.kind === 'game') { style['--team'] = '#000000'; style['--team-text'] = '#FDF2D0'; }
     var lead = max > 0 && side.score === max;
-    return h('button', { type: 'button', class: 'chip' + (side.color ? ' has-dot' : ''), style: style, 'data-i': String(i), 'aria-label': playerLabel(side) + ', ' + side.score + ' points. Rename or fix the score.',
+    return h('button', { type: 'button', class: 'chip' + (side.color ? ' has-dot' : '') + (lead ? ' is-lead' : ''), style: style, 'data-i': String(i), 'aria-label': playerLabel(side) + ', ' + side.score + ' points. Rename or fix the score.',
       onclick: function () { editSide(i); } },
-      lead ? chiliEl(1, 'chilis lead-chili') : null,
       h('span', { class: 'nm', text: playerLabel(side) }),
       h('span', { class: 'pts', text: String(score) }));
   }
@@ -2166,7 +2283,7 @@
 
   function editorLevel(d, l, bad) {
     var box = h('section', { class: 'ed-level lv-' + l, 'aria-label': lvName(l) },
-      h('div', { class: 'ed-head' }, h('span', { text: lvName(l) }), chiliEl(l)));
+      h('div', { class: 'ed-head' }, lvChip(l)));
     var list = h('div', { class: 'ed-list' });
     var n = 0;
     d.questions.forEach(function (q, i) {
