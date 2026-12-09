@@ -953,7 +953,15 @@
     if (!boxes.length) return;
     var fitted = boxes.map(function (b) {
       var q = $('.q', b), long = !!q && q.textContent.trim().length > 24;
+      b.classList.remove('is-tight');
       fit(b, [b], max, long ? max * 0.6 : floor, floor);
+      // Last resort (a long word problem with options on a small screen): go below the floor
+      // rather than cut anything off. Zoom still shows it full size.
+      if (anyOver([b])) {
+        b.classList.add('is-tight');
+        var s = parseFloat(b.style.fontSize) || floor;
+        while (anyOver([b]) && s > 11) { s = Math.max(11, s * 0.92); b.style.fontSize = s + 'px'; }
+      }
       return { b: b, s: parseFloat(b.style.fontSize) || max, long: long };
     });
     var short = fitted.filter(function (x) { return !x.long; }).map(function (x) { return x.s; });

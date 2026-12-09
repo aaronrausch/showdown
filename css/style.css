@@ -597,6 +597,7 @@ textarea.inp { resize: vertical; line-height: 1.4; }
 .frac-d { padding: 0.04em 0.14em 0; }
 sup { font-size: 0.6em; line-height: 0; vertical-align: 0.75em; }
 .is-floor .q, .is-floor .ans, .is-floor .opt { overflow-wrap: anywhere; }
+.card-body.is-tight .opts, .card-body.is-tight .ans, .prob.is-tight .opts, .prob.is-tight .ans { font-size: 0.72em; }
 .nowrap .q { white-space: nowrap; }
 .q-img { display: block; max-width: 100%; max-height: 34vh; object-fit: contain; align-self: flex-start; }
 .opts {
