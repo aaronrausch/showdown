@@ -17,7 +17,7 @@ Before a medium or large change, ask questions until the request is clear, then 
 - Plain HTML, CSS and JavaScript. No build step, no dependencies, no frameworks, no `fetch`. It must run from GitHub Pages and from a downloaded copy opened as a file.
 - `js/levels.js` and `js/sets.js` are shared with `aaronrausch/climb-the-ladder` and must stay identical in both repos. Whichever game is built first writes them; the other copies them. A fix to either goes into both.
 - The repo is public. No student names or student information, ever.
-- The look follows the teacher's chili slide (`docs/inspiration-slide.png`): cream paper `#FDF2D0`, heat headers `#FBE6A2` / `#ECB576` / `#EC8979` (plus Extra Spicy and Ghost Pepper, see `PLAN.md`), ink `#000000` outlines, Lexend, chilis drawn in SVG (never emoji). No drop shadows or gradients. Little text on screen. Nothing important under about 24 px at 1920 × 1080.
+- The look is clean and white: minimal, elegant, understated (see Look in `PLAN.md`). White page, white cards with thin light gray rules and rounded corners, near-black text, Lexend. The heat colors `#FBE6A2` / `#ECB576` / `#EC8979` (plus Extra Spicy and Ghost Pepper) and small chilis drawn in SVG (never emoji) appear only where they mean something: level pills, answer highlights, scoring tiles. No heavy ink outlines, drop shadows or gradients. Little text on screen. Nothing important under about 24 px at 1920 × 1080. The teacher let go of the original chili slide (`docs/inspiration-slide.png`) on 2026-12-08: don't copy it.
 - Copy `fonts/` (Lexend variable woff2 and OFL.txt) from `aaronrausch/treasure-hunt`. Team colors and segmented-control style also match Treasure Hunt.
 
 ## Testing

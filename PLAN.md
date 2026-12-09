@@ -10,11 +10,11 @@ Plan written December 8, 2026. Nothing is built yet. This file is the spec for t
 | --- | --- |
 | Players | Teams (2 to 6), the class against the game, or individual players (1 to 12) for small groups and 1-on-1 |
 | Answers | Students write on mini whiteboards or scrap paper. No student devices. |
-| Rounds | One problem per heat level, or a full board of problems like the inspiration slide. This is a setting. |
+| Rounds | One problem per heat level, or a full board of problems (several per level). This is a setting. |
 | Scoring | A random pick (one seat from every team, or one student from the class) or counting correct boards (weighted by heat, or a plain count). Both are settings. |
 | Questions | One shared set format with Climb the Ladder: paste text or spreadsheet cells, or open a .txt or .csv file |
 | Runs on | GitHub Pages at `https://aaronrausch.github.io/showdown/`. Plain HTML, CSS and JavaScript, no build step. Also works from a downloaded copy with no internet. |
-| Look | The teacher's chili slide: cream paper, heat-colored headers, thick ink outlines, Lexend, drawn chilis (`docs/inspiration-slide.png`) |
+| Look | Clean and white: white page, light gray rules, rounded cards, Lexend. Heat colors and small drawn chilis mark the levels. (Changed 2026-12-08: the teacher let go of the original chili slide.) |
 
 ## Decisions so far
 
@@ -28,7 +28,7 @@ These came from the teacher's answers while planning. Treat them as fixed unless
 | Random pick | Both, as a setting: **One seat per team** and **One student from the class** |
 | Competition | Team vs. team (up to 6 teams), class vs. the game, and individual players |
 | Question sources | Paste text or cells, open a .txt file, open a .csv file. No Google Sheets link and no sets folder menu. |
-| Look | Follow the chili slide, with chilis drawn in SVG (not emoji), so they look the same on Chromebooks, Windows and Macs |
+| Look | Minimal, elegant and understated on a white background. Chilis drawn in SVG (not emoji), so they look the same on Chromebooks, Windows and Macs |
 | Name and home | "Showdown", in the public repo `aaronrausch/showdown`, deployed with GitHub Pages like the teacher's other games |
 
 ## How a round works
@@ -37,7 +37,7 @@ The teacher runs everything with one main button (**Next**, also Space, Enter, t
 
 ### One per level
 
-One problem per heat level sits side by side, like the columns of the slide. Each student picks one and writes the answer, with the level's first letter (or chili count) in the corner of the board.
+One problem per heat level sits side by side, one column per level. Each student picks one and writes the answer, with the level's first letter (or chili count) in the corner of the board.
 
 | Step | On screen | Teacher does |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ A round takes about a minute plus the timer. The game ends after the set number 
 
 ### Board
 
-The whole screen is the slide: one column per level, each with several problems (1 to 6, default 3). Students solve as many as they can before one longer timer runs out. The steps are the same as above, except:
+The whole screen is one board: one column per level, each with several problems (1 to 6, default 3). Students solve as many as they can before one longer timer runs out. The steps are the same as above, except:
 
 - The timer covers the whole board (default 8 minutes).
 - The reveal can show all answers at once or one column at a time.
@@ -80,7 +80,7 @@ Every scoring step can be undone (**Undo**, `Ctrl+Z`). Clicking a team's score o
 
 ### The scoreboard
 
-- **Teams:** a row of team chips along the bottom, each filled with its team color: name and score. The leader's chip gets a small chili above it.
+- **Teams:** a row of light gray team chips along the bottom, each with a team-color dot, the name and the score. The leader's chip gets a small chili above it.
 - **Class vs. the game:** two big numbers, Class and Game.
 - **Players:** a compact row like the team chips, with names or numbers.
 
@@ -307,32 +307,37 @@ Each repo ships `sets/example.txt` (the long division set above) and the same se
 
 ## Look
 
-The look follows the teacher's chili slide (`docs/inspiration-slide.png`), not the minimal Classroom design system. The teacher chose this on purpose for the chili games. The Classroom system's writing rules still apply: little text on screen, plain words, no metacommentary.
+Clean and white: minimal, elegant, understated. The heat colors and chilis carry the theme, used only where they mean something (which level, which answer, which tile). The Classroom system's writing rules apply: little text on screen, plain words, no metacommentary. (The first version of this plan copied the teacher's chili slide in `docs/inspiration-slide.png`. On 2026-12-08 the teacher asked to let that go for a white, clean design.)
 
 ### Colors
 
-| Role | Value | Source |
-| --- | --- | --- |
-| Paper (page background) | `#FDF2D0` | Slide |
-| Card body | `#FFFFFF` | Slide |
-| Ink (text, outlines) | `#000000` | Slide |
-| Chili body | `#D94C37` | Slide |
-| Chili cap and stem | `#50AC5F` | Slide |
-| Chili highlight | `#FFFFFF` | Slide |
-| Heat headers | See the heat level table under Question sets | Slide, plus two new levels |
-| Team colors | Red `#D55E00`, Blue `#0072B2`, Green `#009E73`, Gold `#E69F00`, Purple `#8A5BB0`, Sky `#56B4E9` | Treasure Hunt (color-blind friendly) |
+| Role | Value |
+| --- | --- |
+| Page background | `#FFFFFF` |
+| Card body | `#FFFFFF` |
+| Ink (text) | `#16181D` |
+| Muted text | `#686C73` |
+| Rules (card edges, dividers) | `rgba(22, 24, 29, 0.13)` |
+| Tints (controls, chips) | `rgba(22, 24, 29, 0.045)` to `0.15` |
+| Chili body | `#D94C37` |
+| Chili cap and stem | `#50AC5F` |
+| Chili highlight | `#FFFFFF` |
+| Heat colors | See the heat level table under Question sets |
+| Team colors | Red `#D55E00`, Blue `#0072B2`, Green `#009E73`, Gold `#E69F00`, Purple `#8A5BB0`, Sky `#56B4E9` (Treasure Hunt, color-blind friendly) |
 
-Text on a team color is white or ink, whichever has more contrast. A heat level is always shown by its name, its chili count and its color together, never by color alone.
+A heat level is always shown by its name, its chili count and its color together, never by color alone.
 
 ### Shapes and type
 
-- **Cards** copy the slide: a heat-colored header band with the level name on the left and chilis on the right, a white body below, a thick ink outline (about 6 px at 1920 × 1080) around both and under the header, and square corners. Cards sit on the paper with about 16 px between them.
-- **Chilis** are inline SVG drawn to match the slide: a curved red pod, a green cap and stem, and two short white highlight strokes. A level shows as many chilis as its number, overlapping a little and rising above the top edge of the header, as on the slide. On Extra Spicy and Ghost Pepper headers, chilis get a thin cream outline so they stand out.
+- **Cards** are white with a thin light gray rule (about 2 px) and rounded corners, about 20 px apart. The level sits at the top left as a pill in the heat color: its chilis, then its name. All pills on screen share one size. No colored header bands and no heavy ink outlines.
+- **Chilis** are small inline SVG: a curved red pod, a green cap and stem, and two short white highlight strokes. A level shows as many chilis as its number. On Extra Spicy and Ghost Pepper, chilis get a thin cream outline so they stand out.
 - **Lexend** everywhere (bundled `fonts/`, Verdana as the fallback). Level names and problems use weight 700. Labels use 400 to 500.
-- **Sizes** (at 1920 × 1080; scale with `vh`): problem text about 110 px with 3 cards, about 80 px with 5 cards, and at least 48 px on a full board. Level names about 64 px. Nothing important is under 24 px.
-- **Answers** appear under the problem in weight 700, on a band of the level's header color and in its header text color (ink, or cream on Ghost Pepper), so the answer reads as part of that column.
+- **Sizes** (at 1920 × 1080; scale with `vh`): problem text about 110 px with 3 cards, about 80 px with 5 cards, and at least 48 px on a full board (one shared size, so the board reads evenly). Level pills about 36 px. Nothing important is under 24 px.
+- **Answers** appear under the problem in weight 700 as a highlight the width of the answer, in the level's heat color (ink text, or cream on Ghost Pepper). For multiple choice, the right option is highlighted the same way and the others fade.
+- **Solution and Mistake** buttons stay hidden until the pointer is over a problem (and always show in the zoomed problem), so the cards stay clean.
+- **Scoring tiles** are rounded tiles in the heat color with no borders. The chosen tile gets a thin ink ring and the team's other tiles fade. Picked numbers sit in a thin ink ring.
 - **The timer** is a large mm:ss in the top strip with a thin bar that drains. In the last 10 seconds, both turn chili red.
-- **Boards up** is a wide ink band with cream text that sweeps across the middle of the screen, then settles.
+- **Boards up** is a wide ink band with white text that sweeps across the middle of the screen, then settles.
 - **The celebration** on the end screen is the one flourish: small SVG chilis burst from the winner's chip and fall. Reduced motion swaps it for a fade.
 - No drop shadows, gradients, emoji or decorative icons beyond the chilis. Controls are tinted tiles with no borders and at least 44 px tall, as in Treasure Hunt.
 - Layouts are checked at 16:9, 16:10 and 4:3. On 4:3, five cards wrap the problem text instead of shrinking it below its minimum.
@@ -375,7 +380,7 @@ fonts/              Lexend variable woff2 + OFL.txt (copy from treasure-hunt)
 sets/example.txt    The example set, for teachers to copy
 images/             Pictures used by IMAGE lines
 tests/sets.test.js  Parser tests, run with `node tests/sets.test.js` (no packages)
-docs/inspiration-slide.png
+docs/inspiration-slide.png  The original chili slide (history only; the look no longer follows it)
 README.md  CLAUDE.md  PLAN.md  .nojekyll
 ```
 
@@ -390,7 +395,7 @@ README.md  CLAUDE.md  PLAN.md  .nojekyll
 
 Each step ends with something the teacher can open and try.
 
-1. Skeleton, fonts, colors, chili SVG and a static One per level screen that matches the slide.
+1. Skeleton, fonts, colors, chili SVG and a static One per level screen.
 2. `sets.js` with the parser, validator, math formatting and tests.
 3. Start screen: paste, open .txt and .csv, example, error list with line jumps, recent sets.
 4. Setup screen and saved settings.
