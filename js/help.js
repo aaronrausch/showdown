@@ -1,284 +1,268 @@
 /*
  * Showdown: the words in Help, with no screen code.
  * Three tabs (Problem Sets, Setup, Gameplay), each a list of sections, each a list of blocks:
- *   ['p', text]  ['list', [text]]  ['steps', [text]]  ['code', text]
- *   ['table', { head: [text], rows: [[text]] }]  ['keys', [[key, what it does]]]
+ *   ["p", text]  ["list", [text]]  ["steps", [text]]  ["code", text]
+ *   ["table", { head: [text], rows: [[text]] }]  ["keys", [[key, what it does]]]
  * In text, **two stars** mark a button or setting by its name on screen, and `backticks` mark something to type.
  * Works in the browser (window.ShowdownHelp) and in Node (module.exports), so a test can check it.
+ *
+ * Voice: plain and neutral. Complete sentences that say what a thing does and, where it helps, why.
+ * No jokes, no drama, no chatty asides, and no clipped fragments or label-style shorthand.
  */
 (function (root) {
-  'use strict';
+  "use strict";
 
   var EXAMPLE = [
-    'TITLE: Long division',
-    '',
-    'LEVEL: Mild',
-    '122 ÷ 10 | 12 R2',
-    '63 ÷ 9 | 7',
-    '',
-    'LEVEL: Medium',
-    '852 ÷ 8 | 106 R4 | 16 R4 | 106 | 105 R12',
-    '  WHY: Left out the 0 in the tens place. | Left out the remainder. | The remainder is bigger than 8.',
-    '',
-    'LEVEL: Spicy',
-    '15,623 ÷ 124 | 125 R123',
-    '  SOLUTION: 124 × 125 = 15,500. 15,623 − 15,500 = 123.'
-  ].join('\n');
+    "TITLE: Long division",
+    "",
+    "LEVEL: Mild",
+    "122 ÷ 10 | 12 R2",
+    "63 ÷ 9 | 7",
+    "",
+    "LEVEL: Medium",
+    "852 ÷ 8 | 106 R4 | 16 R4 | 106 | 105 R12",
+    "  WHY: Left out the 0 in the tens place. | Left out the remainder. | The remainder is bigger than 8.",
+    "",
+    "LEVEL: Spicy",
+    "15,623 ÷ 124 | 125 R123",
+    "  SOLUTION: 124 × 125 = 15,500. 15,623 − 15,500 = 123."
+  ].join("\n");
 
   var sets = {
-    id: 'sets',
-    title: 'Problem Sets',
+    id: "sets",
+    title: "Problem Sets",
     sections: [
-      { title: 'What a set is', blocks: [
-        ['p', 'A problem set is a list of questions sorted into heat levels: Mild, Medium, Spicy, Extra Spicy and Ghost Pepper. A level means harder within the same skill, not a grade level. A set can use any of the five.'],
-        ['p', 'Each round shows one problem from every level, and each student picks the level to try. The same sets work in Climb the Ladder.'],
-        ['p', 'A level needs one question for each round you plan to play. Setup shows how many each level has.']
+      { title: "What a set is", blocks: [
+        ["p", "A problem set is a list of questions for one lesson, sorted by difficulty. The levels are named after chili heat: Mild, Medium, Spicy, Extra Spicy and Ghost Pepper."],
+        ["p", "The levels are not grade levels. They are the same skill at increasing difficulty. In a long division set, a Mild question might be 63 ÷ 9 and a Spicy question might be 15,623 ÷ 124. A set does not need all five levels. The example set uses three."],
+        ["p", "Each round shows one problem from each level, and each student chooses which one to answer. A level therefore needs one question for every round you plan to play. Ten rounds need ten Mild questions, ten Medium questions, and so on. Setup shows how many questions each level has."],
+        ["p", "A set made for this game also works in Climb the Ladder."]
       ] },
-      { title: 'Ways to load a set', blocks: [
-        ['list', [
-          '**Paste** text, or cells copied from a spreadsheet, into the big box on the start screen.',
-          '**Open file** opens a `.txt` or `.csv` file.',
-          '**Open in editor** builds or fixes a set by hand.',
-          '**AI instructions** writes a prompt for a chatbot, which writes the set.',
-          '**Load example** shows a small finished set.',
-          '**Recent sets** lists the last ten sets used on this computer. The × beside one takes it off the list.'
+      { title: "Loading a set", blocks: [
+        ["p", "A set is loaded on the first screen. You can paste a set into the large box, either as text or as cells copied from a spreadsheet. The buttons on the right are other ways to load one."],
+        ["list", [
+          "**Open file** opens a `.txt` or `.csv` file from your computer.",
+          "**Open in editor** opens a page where you type questions into boxes.",
+          "**AI instructions** writes a prompt that you can give to a chatbot, so that the chatbot writes the set.",
+          "**Load example** loads a small finished set. It is useful for trying the game."
         ]],
-        ['p', 'When the set has no problems, its title and the number of questions in each level show at the bottom. Press **Next** to go to Setup.']
+        ["p", "**Recent sets** lists the last ten sets used on this computer. Click a set to load it again. The × beside a set removes it from the list."],
+        ["p", "When the set has no errors, its title and the number of questions in each level appear at the bottom of the screen. Press **Next** to go to Setup."]
       ] },
-      { title: 'AI instructions', blocks: [
-        ['steps', [
-          'Press **AI instructions** on the start screen.',
-          'Type the topic, or paste the text the class read. Choose the grade, the levels, how many questions per level and the kind of answers.',
-          'Choose whether the set gets solutions, hints and WHY notes. A WHY note names the mistake behind a wrong option.',
-          'Press **Copy prompt** and paste it into any AI chatbot.',
-          'Copy the set the chatbot writes and paste it into the big box.'
+      { title: "Using a chatbot to write a set", blocks: [
+        ["p", "A chatbot can write a first draft of a set. The game does not connect to any AI. It writes the prompt for you, so that the chatbot's reply is in a format the game can read."],
+        ["steps", [
+          "Press **AI instructions** on the start screen.",
+          "Type the topic, or paste the passage the class read. Then choose the grade, the levels, the number of questions in each level, and whether the answers are open or multiple choice.",
+          "Choose whether to ask for solutions, hints and WHY notes. A WHY note names the mistake behind a wrong option, and the **Mistake** button shows it after the reveal.",
+          "Press **Copy prompt** and paste the prompt into a chatbot.",
+          "Copy the chatbot's reply and paste it into the large box."
         ]],
-        ['p', 'Read the set before you play it. A chatbot can get an answer wrong.']
+        ["p", "Read the set before using it with students. Chatbots sometimes make arithmetic mistakes, so it is worth checking the answers."]
       ] },
-      { title: 'The editor', blocks: [
-        ['p', '**Open in editor** opens the set in the big box, or a blank set if the box is empty.'],
-        ['list', [
-          'Each question has a **Question** box and an **Answer** box.',
-          '**More** opens the rest: wrong options (which make the question multiple choice), why someone might pick each one, a hint, a solution, a picture and the seconds for that question.',
-          'The buttons at the top put × ÷ − ≤ ≥ ≠ ° or a fraction where the cursor is.',
-          'The pills at the bottom add a level.',
-          'Problems are listed at the top. Click one to jump to its question.',
-          '**Download .txt** and **Download .csv** save the set to keep or share.',
-          '**Play this set** goes to Setup.'
-        ]]
+      { title: "The editor", blocks: [
+        ["p", "The editor is a page for writing a new set or correcting an existing one. **Open in editor** opens the set that is in the large box. If the box is empty, it opens a blank set with one row each in Mild, Medium and Spicy."],
+        ["p", "Each question is a row with a **Question** box and an **Answer** box. An open question needs only those two. **More** opens the rest of the row, where you can add wrong options. Adding a wrong option makes the question multiple choice. Beside each wrong option there is a box for the mistake that leads to it. The same area has boxes for a hint, a worked solution, a picture and a time limit for that question."],
+        ["list", [
+          "The buttons at the top insert × ÷ − ≤ ≥ ≠ ° or a fraction at the cursor.",
+          "**Add question** adds a row at the end of a level. The pills at the bottom of the page add a level the set does not have yet.",
+          "Problems with a question are listed at the top of the page. Click a message to go to that row.",
+          "**Download .txt** and **Download .csv** save the set as a file, which you can keep or share."
+        ]],
+        ["p", "**Play this set** goes to Setup. **Back** returns to the start screen and does not keep your changes, so download the set first if you want to keep it."]
       ] },
-      { title: 'The text format', blocks: [
-        ['code', EXAMPLE],
-        ['table', { head: ['Line', 'What it does'], rows: [
-          ['`TITLE:`', 'Names the set. Optional.'],
-          ['`SHUFFLE: no`', 'Keeps every question\'s options in the order written. Optional.'],
-          ['`LEVEL: Mild`', 'Starts a level. Use a name or a number from 1 to 5. Every question below it belongs to that level.'],
-          ['`question | answer`', 'An open answer. Students write it on their boards.'],
-          ['`question | answer | wrong | wrong`', 'Multiple choice. The first answer is the right one. Add 1 to 5 wrong options. The game shows them as A, B, C and mixes their order.']
+      { title: "Writing a set as text", blocks: [
+        ["p", "A set can also be typed in any plain text program. Here is an example."],
+        ["code", EXAMPLE],
+        ["p", "The title is optional. Each `LEVEL:` line starts a level, and each line under it is one question. A question line has the question, then a `|`, then the answer."],
+        ["table", { head: ["Line", "What it does"], rows: [
+          ["`TITLE:`", "The name of the set. It can be left out."],
+          ["`SHUFFLE: no`", "The game normally mixes the order of the options. This line keeps them in the order you wrote them."],
+          ["`LEVEL: Mild`", "Starts a level. You can use the name or a number from 1 to 5. The questions below it belong to that level until the next `LEVEL:` line."],
+          ["`question | answer`", "An open question. Students write the answer on their boards."],
+          ["`question | answer | wrong | wrong`", "A multiple-choice question. Write the right answer first, followed by 1 to 5 wrong answers. On screen they are labeled A, B, C and so on, in a mixed order, and students write the letter."]
         ] }],
-        ['p', 'These lines go under a question and add to it. Each one is optional.'],
-        ['table', { head: ['Line', 'What it does'], rows: [
-          ['`SOLUTION:`', 'A worked answer, shown by **Solution** after the reveal.'],
-          ['`WHY:`', 'The mistake behind each wrong option, in the same order, separated by `|`. Shown by **Mistake** after the reveal.'],
-          ['`IMAGE:`', 'A picture: a web address, or a file in the `images` folder.'],
-          ['`TIME: 90`', 'Seconds for this question. The round uses the longest time on screen.'],
-          ['`ORDER: fixed`', 'Keeps this question\'s options as written, for "All of these".'],
-          ['`HINT:`', 'A nudge. Climb the Ladder uses it. Showdown does not.']
+        ["p", "A question can have extra lines under it. All of them are optional, and they can be indented to make the set easier to read."],
+        ["table", { head: ["Line", "What it does"], rows: [
+          ["`SOLUTION:`", "The worked answer. The **Solution** button shows it after the reveal."],
+          ["`WHY:`", "The mistake behind each wrong option, in the same order as the options and separated by `|`. The **Mistake** button shows it after the reveal."],
+          ["`IMAGE:`", "A picture shown with the question. Use a web address, or the name of a file in the `images` folder."],
+          ["`TIME: 90`", "The number of seconds this question needs. When the problems on screen have different times, the round uses the longest one."],
+          ["`ORDER: fixed`", "Keeps the options for this question in the order you wrote them. This is needed for an option such as \"All of these\"."],
+          ["`HINT:`", "A hint for the question. Climb the Ladder uses it. Showdown does not, and the line can stay in the set."]
         ] }],
-        ['p', 'Blank lines and lines that start with `#` are skipped.']
+        ["p", "Blank lines are ignored. Lines that start with `#` are also ignored, so they can be used for notes."]
       ] },
-      { title: 'Writing math', blocks: [
-        ['table', { head: ['Type', 'Shows'], rows: [
-          ['`{3/4}`', 'A stacked fraction. Plain `3/4` stays as typed.'],
-          ['`2{1/2}`', 'A mixed number.'],
-          ['`10^3` or `x^{12}`', 'An exponent.'],
-          ['`×` `÷` `−` `≤` `≥` `≠` `°`', 'Themselves. A `*` between two numbers shows as ×.'],
-          ['`\\n`', 'A line break inside a question.'],
-          ['`\\|`', 'A | inside a question or answer.']
+      { title: "Writing math", blocks: [
+        ["p", "Most math can be typed as you would normally write it. The table shows the cases that need special typing."],
+        ["table", { head: ["Type", "What is shown"], rows: [
+          ["`{3/4}`", "A stacked fraction. A plain `3/4` is not changed, so dates and ratios are not turned into fractions."],
+          ["`2{1/2}`", "A mixed number."],
+          ["`10^3` or `x^{12}`", "An exponent. Use braces when the exponent is more than plain digits."],
+          ["`×` `÷` `−` `≤` `≥` `≠` `°`", "The symbol as typed. A `*` between two numbers is shown as ×."],
+          ["`\\n`", "A new line inside a question."],
+          ["`\\|`", "A | character inside a question or an answer."]
         ] }],
-        ['p', 'Numbers keep their commas, as in 1,625.']
+        ["p", "Commas in large numbers are not changed. 1,625 is shown as 1,625."]
       ] },
-      { title: 'From a spreadsheet', blocks: [
-        ['p', 'Use one row per question, with a header row. Select the cells in Google Sheets or Excel, copy them, and paste them into the big box. A saved `.csv` file works too.'],
-        ['table', { head: ['Column', 'Holds'], rows: [
-          ['Level', 'Mild to Ghost Pepper, or 1 to 5'],
-          ['Question', 'The question'],
-          ['Answer', 'The correct answer'],
-          ['Wrong 1 to Wrong 5', 'Wrong options. Any one of them makes the question multiple choice.'],
-          ['Why 1 to Why 5', 'The mistake behind each wrong option'],
-          ['Hint, Solution, Image, Time, Order', 'The same as the lines above']
+      { title: "Using a spreadsheet", blocks: [
+        ["p", "A set can be kept in Google Sheets or Excel. Use a header row and put one question on each row. Select the cells, copy them, and paste them into the large box. You can also save the sheet as a `.csv` file and open that file."],
+        ["table", { head: ["Column", "What goes in it"], rows: [
+          ["Level", "Mild through Ghost Pepper, or a number from 1 to 5"],
+          ["Question", "The question"],
+          ["Answer", "The right answer"],
+          ["Wrong 1 to Wrong 5", "Wrong options. A question with at least one wrong option is multiple choice."],
+          ["Why 1 to Why 5", "The mistake behind each wrong option"],
+          ["Hint, Solution, Image, Time, Order", "The same as the extra lines described above"]
         ] }],
-        ['p', 'Only Level, Question and Answer are needed. The columns can be in any order.']
+        ["p", "Only the Level, Question and Answer columns are required. The other columns can be left out, and the columns can be in any order."]
       ] },
-      { title: 'When a set has problems', blocks: [
-        ['p', 'The game checks the whole set and lists every problem under the big box, such as `Line 9: this question needs an answer after the |`. Click the line number to jump to that line.'],
-        ['list', [
-          'A problem in red has to be fixed before **Next** works.',
-          'A note in gray is only a warning. In Setup, the most common one says a level has fewer questions than the game needs. **Play anyway** still starts the game.'
-        ]]
+      { title: "Problems with a set", blocks: [
+        ["p", "The game checks the whole set before a game can start. Each problem it finds is listed under the large box with a line number, for example `Line 9: this question needs an answer after the |`. Click the line number to move the cursor to that line."],
+        ["p", "There are two kinds of message. Red messages are errors, and **Next** stays off until they are fixed. Gray messages are warnings. The most common warning appears in Setup and says that a level has fewer questions than the game needs. **Play anyway** starts the game, and a setting in Setup controls what happens when that level has no questions left."]
       ] }
     ]
   };
 
   var setup = {
-    id: 'setup',
-    title: 'Setup',
+    id: "setup",
+    title: "Setup",
     sections: [
-      { title: 'Players', blocks: [
-        ['table', { head: ['Who\'s playing', 'How it plays'], rows: [
-          ['**Teams**', '2 to 6 teams. Type a name for each, and click its color dot to change the color.'],
-          ['**Class vs. game**', 'The whole class is one side. A miss gives the game points.'],
-          ['**Players**', '1 to 12 players, each with a name or number. With one player, **The game plays too** gives them a side to beat.']
+      { title: "Who's playing", blocks: [
+        ["p", "The first setting in Setup is who earns the points."],
+        ["table", { head: ["Who's playing", "How it works"], rows: [
+          ["**Teams**", "From 2 to 6 teams. Type a name for each team. Click the colored dot beside a name to change the team's color."],
+          ["**Class vs. game**", "The whole class plays as one side against the game. The game earns points when the class misses."],
+          ["**Players**", "Up to 12 players, each with a name or a number. When there is one player, **The game plays too** adds the game as an opponent."]
         ] }],
-        ['p', 'The game never needs student names. Team and player names stay in this browser.']
+        ["p", "The game does not need student names. The team and player names you type are kept in this browser and are not sent anywhere."]
       ] },
-      { title: 'Levels', blocks: [
-        ['list', [
-          'Tick a level to play it. A level that is not ticked is left out of every round.',
-          'The stepper beside a level sets its points, from 0 to 10. Harder levels start out worth more.',
-          'The count at the right is how many questions the set has for that level.'
-        ]]
+      { title: "Levels and points", blocks: [
+        ["p", "Each level in the set has a row. Tick a level to include it. A level that is not ticked is left out of every round."],
+        ["p", "The stepper beside a level sets its points, from 0 to 10. Harder levels start with more points, so a student who answers a harder problem correctly earns more. The number on the right is how many questions the set has for that level."]
       ] },
-      { title: 'Rounds', blocks: [
-        ['table', { head: ['Layout', 'What a round shows'], rows: [
-          ['**One per level**', 'One problem from each level, side by side. **Rounds** sets how many rounds, or **All** to play until the questions run out.'],
-          ['**Board**', 'Several problems from each level at once, for a longer stretch of work. **Problems per level** and **Boards** set the size, and **Number the problems** adds a number to each one.']
+      { title: "Rounds", blocks: [
+        ["p", "**Layout** sets how many problems are shown at once."],
+        ["table", { head: ["Layout", "What a round shows"], rows: [
+          ["**One per level**", "One problem from each level, side by side. **Rounds** sets the number of rounds. **All** continues until the questions are used up."],
+          ["**Board**", "Several problems from each level at the same time, for a longer period of work. **Problems per level** and **Boards** set the size. **Number the problems** adds a number to each problem, so students can say which one they answered."]
         ] }]
       ] },
-      { title: 'Scoring', blocks: [
-        ['table', { head: ['Method', 'How points are earned'], rows: [
-          ['**Random pick**', 'A number is drawn and that student\'s board is checked. The side earns the points of the level that board got right.'],
-          ['**Count correct**', 'You count the correct boards. **By heat** counts them level by level. **Plain count** counts every correct board the same, worth **Points each**.']
+      { title: "Scoring", blocks: [
+        ["p", "There are two scoring methods. They differ in how many boards you check each round."],
+        ["table", { head: ["Method", "How points are earned"], rows: [
+          ["**Random pick**", "The game picks a number and you check that student's board. The student's side earns the points for the level they answered correctly. Only one board is checked for each side, and students do not know in advance who will be picked."],
+          ["**Count correct**", "You count the boards that are correct. **By heat** counts them for each level. **Plain count** counts every correct board the same, at the value set in **Points each**."]
         ] }],
-        ['list', [
-          '**Pick** draws one seat number in each team, or one number from the whole class.',
-          '**Class size** is the highest student number. With one seat per team, the seats in each team sit beside its name.',
-          '**Absent today** opens a grid of numbers. Tap the ones that are out so they are never drawn.',
-          '**No repeats** keeps a number from being drawn twice until everyone has had a turn.',
-          '**Pick animation** sets how long the number flickers before it lands.',
-          'In Class vs. game with Count correct, **Class wins the round at** sets the share of boards that must be right.',
-          'In Class vs. game with Random pick, **On a miss, the game earns** 1 point or the level\'s points.'
+        ["p", "The remaining settings in this section depend on those choices, so only some of them are shown at one time."],
+        ["list", [
+          "**Pick** chooses between one seat number in each team and one number from the whole class.",
+          "**Class size** is the highest student number in the class. When one seat is picked in each team, the number of seats in a team is shown beside its name.",
+          "**Absent today** opens a grid of numbers. The numbers you tap there are not picked.",
+          "**No repeats** means a number is not picked a second time until every number has been picked once.",
+          "**Pick animation** sets how long the number changes before it stops.",
+          "In Class vs. game with Count correct, **Class wins the round at** is the share of boards that must be correct.",
+          "In Class vs. game with Random pick, **On a miss, the game earns** is either 1 point or the points of the level that was missed."
         ]]
       ] },
-      { title: 'Timer', blocks: [
-        ['list', [
-          '**Round time** is the time to work each round. In the Board layout it is **Board time**, in minutes.',
-          '**Starts** either waits for you to press the button, or starts as soon as the problems show.',
-          '**When time\'s up**, the game calls boards up. **Stop** ends the timer there. **Overtime** keeps counting, so you can see how far over the room went.'
-        ]],
-        ['p', 'A question\'s own `TIME:` line replaces the round time. The round uses the longest one on screen.']
+      { title: "The timer", blocks: [
+        ["p", "**Round time** is the time students have to work in each round. In the Board layout it is called **Board time** and is set in minutes."],
+        ["p", "**Starts** sets whether the timer waits for you to press the button or starts when the problems appear. **When time's up** has two choices, and both call boards up. With **Stop**, the timer ends. With **Overtime**, it keeps counting so you can see how much extra time was used."],
+        ["p", "A question with a `TIME:` line in the set uses that time in place of the round time. When several problems on screen have one, the round uses the longest."]
       ] },
-      { title: 'More settings', blocks: [
-        ['list', [
-          '**Question order** shuffles each level\'s questions, or asks them in the order written.',
-          '**When a level runs out**, the game keeps playing with the levels that are left, or ends.',
-          '**Multiple-choice options** shows A, B, C under a problem, or hides them so students work it open.',
-          '**Reveal** shows every answer at once, or one level at a time.',
-          '**Solutions** and **Common mistake** add buttons to a revealed problem, when the set has those notes.',
-          '**Celebration** is the burst of chilis for the winner.'
+      { title: "More settings", blocks: [
+        ["p", "These settings are under **More settings** at the bottom of Setup."],
+        ["list", [
+          "**Question order** either shuffles the questions in each level or asks them in the order they were written.",
+          "**When a level runs out** sets whether the game continues with the levels that still have questions, or ends.",
+          "**Multiple-choice options** shows A, B, C under a problem. Hide them if you want students to solve the problem without seeing the choices.",
+          "**Reveal** shows all the answers together or one level at a time.",
+          "**Solutions** and **Common mistake** add buttons to a revealed problem, when the set has those notes.",
+          "**Celebration** is the burst of chilis shown for the winner."
         ]]
       ] },
-      { title: 'This computer', blocks: [
-        ['list', [
-          '**Theme:** Light, Paper or Dark. Climb the Ladder uses the same choice.',
-          '**Text size** makes the problems larger or smaller.',
-          '**Motion: Reduced** swaps slides and bursts for quick fades.',
-          '**Sound** turns the sounds on or off, with a volume slider.',
-          '**Level names** gives any level your own name, such as "Warm-up" for Mild.'
+      { title: "This computer", blocks: [
+        ["p", "These settings are also under **More settings**."],
+        ["list", [
+          "**Theme** sets the colors to Light, Paper or Dark. Climb the Ladder uses the same choice.",
+          "**Text size** makes the problems larger or smaller.",
+          "**Motion** set to Reduced replaces the slides and bursts with short fades.",
+          "**Sound** turns the sounds on or off. The slider beside it sets the volume.",
+          "**Level names** lets you give a level a different name. For example, Mild could be renamed \"Warm-up\"."
         ]],
-        ['p', 'Settings stay on this computer, in this browser, for next time. **Restore defaults** puts the game settings back and leaves these five alone.']
+        ["p", "Settings are saved in this browser on this computer, so they are still there the next time you open the game. **Restore defaults** returns the game settings to their original values and does not change the five settings in this section."]
       ] }
     ]
   };
 
   var play = {
-    id: 'play',
-    title: 'Gameplay',
+    id: "play",
+    title: "Gameplay",
     sections: [
-      { title: 'A round', blocks: [
-        ['p', 'The large button at the top right runs the round, and its label is always the next step. Space, Enter, the right arrow or a presentation clicker press it.'],
-        ['steps', [
-          'The problems show, one for each level. Every student picks a level and works it on a whiteboard.',
-          '**Start** runs the timer.',
-          '**Boards up** stops the timer. Everyone holds up their board.',
-          '**Reveal** shows the answers.',
-          '**Score** opens the scoring panel. Mark the boards.',
-          '**Add points** sends the points to the scoreboard.',
-          '**Next round** deals new problems. After the last round it reads **Final scores**.'
+      { title: "The steps of a round", blocks: [
+        ["p", "A round is run with the large button at the top right. Its label shows the next step. Space, Enter, the right arrow key and a presentation clicker all press it."],
+        ["steps", [
+          "The problems appear, one for each level. Each student chooses a level and works the problem on a whiteboard.",
+          "**Start** starts the timer.",
+          "**Boards up** stops the timer, and all students hold up their boards.",
+          "**Reveal** shows the answers.",
+          "**Score** opens the scoring panel, where you mark the boards.",
+          "**Add points** adds the points to the scoreboard.",
+          "**Next round** shows new problems. After the last round, the button reads **Final scores**."
         ]],
-        ['p', 'The arrow left of the button steps back one step, until the points are added.']
+        ["p", "The small arrow to the left of the button goes back one step. It is available until the points have been added."]
       ] },
-      { title: 'Scoring with a random pick', blocks: [
-        ['list', [
-          'A seat number lands under each team, or one number for the class. That student\'s board is the one that counts.',
-          'Click the level the board got right, or ✗ for a miss.',
-          'If that student is out of the room, press **Pick again** or P.',
-          'In Class vs. game, a miss gives the game its points.'
-        ]]
+      { title: "Scoring with a random pick", blocks: [
+        ["p", "When scoring opens, a seat number appears under each team, or one number appears for the whole class. You check only that student's board."],
+        ["p", "Click the level the board answered correctly, or the ✗ if the answer was wrong. If the picked student is not in the room, **Pick again** or the P key picks another number. In Class vs. game, the game earns points when the picked board is wrong."]
       ] },
-      { title: 'Scoring by counting', blocks: [
-        ['list', [
-          'Tap a level once for each correct board. The tile shows the count.',
-          'Tap the count to take one away.',
-          'With **Plain count**, use − and + or type the number of correct boards.',
-          'In Class vs. game, enter how many boards were right. The class wins the round when it reaches the goal.'
-        ]]
+      { title: "Scoring by counting", blocks: [
+        ["p", "Tap a level once for each board that answered it correctly. The tile shows the count. Tap the count to take one away."],
+        ["p", "With **Plain count**, each team has a − and a + button, and you can also type the number. In Class vs. game, you enter the number of correct boards, and the class wins the round if that number reaches the goal shown beside it."]
       ] },
-      { title: 'Scoring players', blocks: [
-        ['p', 'With **Players**, each player has a row. Click the level that player got right, or ✗ for a miss. With **Plain count** there is one ✓ to click.']
+      { title: "Scoring players", blocks: [
+        ["p", "With **Players**, each player has a row. Click the level the player answered correctly, or the ✗ for a miss. With **Plain count**, each row has only a ✓."]
       ] },
-      { title: 'Solutions, mistakes and zoom', blocks: [
-        ['list', [
-          'After the reveal, point at a problem to show its **Solution** and **Mistake** buttons.',
-          'Click a problem to zoom it to the full screen. Click again or press Esc to go back.',
-          'O shows every solution and M shows every mistake note.'
-        ]]
+      { title: "Solutions, mistakes and zoom", blocks: [
+        ["p", "After the reveal, moving the pointer over a problem shows its **Solution** and **Mistake** buttons, when the set has those notes. The O key opens every solution, and the M key opens every mistake note."],
+        ["p", "Click a problem to enlarge it to the full screen. Click it again or press Esc to return to the round."]
       ] },
-      { title: 'The timer', blocks: [
-        ['list', [
-          'The pause button, or T, pauses and resumes.',
-          '**+0:30**, or the + key, adds 30 seconds. After boards up it puts the room back to work.',
-          'The gear turns the timer off for the rest of the game.'
-        ]]
+      { title: "The timer during a round", blocks: [
+        ["p", "The pause button beside the timer, or the T key, pauses the timer and starts it again. **+0:30**, or the + key, adds 30 seconds. Time can also be added after boards have been called up, which returns the round to working time."],
+        ["p", "The timer can be turned off from the gear during a game."]
       ] },
-      { title: 'The scoreboard', blocks: [
-        ['list', [
-          'The scoreboard runs along the bottom. The side in the lead is filled with its color.',
-          'Click a side to rename it or fix its score.',
-          '**Undo**, the curved arrow at the top left, takes back the last change. Ctrl + Z does the same.'
-        ]]
+      { title: "The scoreboard", blocks: [
+        ["p", "The scores are shown along the bottom of the screen, and the side in the lead is filled with its color. Click a team or player to change its name or correct its score."],
+        ["p", "**Undo** is the curved arrow at the top left, and Ctrl + Z does the same thing. It takes back the last change."]
       ] },
-      { title: 'Settings, covering and stopping', blocks: [
-        ['list', [
-          'The **gear** opens Settings: the timer, reveal, solutions, text size, theme and sound, plus **Full screen**, **Help**, **Back to Setup** and **End game**.',
-          'B or the period key covers the screen with a blank page. Press it again to come back.',
-          '**End game** goes to the final scores now.',
-          'A reload is safe. The start screen offers **Resume game**.'
-        ]]
+      { title: "Settings, covering the screen and stopping", blocks: [
+        ["p", "The **gear** opens Settings during a game. It has the timer, reveal, solutions, text size, theme and sound settings, and the **Full screen**, **Help**, **Back to Setup** and **End game** buttons. **End game** goes to the final scores."],
+        ["p", "The B key or the period key covers the screen with a blank page, and pressing it again shows the game. If the page is reloaded during a game, the start screen shows a **Resume game** button that continues it."]
       ] },
-      { title: 'The end of a game', blocks: [
-        ['p', 'The final scores show every side, highest first. **Play again** starts a new game with the same set and settings. **New set** goes back to the start screen.'],
-        ['p', 'Showdown keeps no record of the game once you leave this screen.']
+      { title: "The end of a game", blocks: [
+        ["p", "The final scores list every side from highest to lowest. **Play again** starts a new game with the same set and settings. **New set** returns to the start screen."],
+        ["p", "Showdown does not keep a record of the game after you leave this screen. Write the scores down first if you need them."]
       ] },
-      { title: 'Keys', blocks: [
-        ['keys', [
-          ['Space, Enter, →, Page Down', 'The next step'],
-          ['←, Page Up', 'Back one step'],
-          ['1 to 5', 'While scoring: the level the board got right'],
-          ['0 or X', 'While scoring: a miss'],
-          ['Tab, ↑, ↓', 'While scoring: move to the next side'],
-          ['P', 'Pick again'],
-          ['T', 'Pause or resume the timer'],
-          ['+', 'Add 30 seconds'],
-          ['O', 'Show the solutions'],
-          ['M', 'Show the mistake notes'],
-          ['Z', 'Zoom a problem'],
-          ['Ctrl + Z', 'Undo'],
-          ['B or .', 'Cover the screen'],
-          ['F', 'Full screen'],
-          ['S', 'Settings'],
-          ['?', 'Help'],
-          ['Esc', 'Close what is open, or hide the scoring panel']
+      { title: "Keyboard shortcuts", blocks: [
+        ["p", "Every step of a game can be done from the keyboard."],
+        ["keys", [
+          ["Space, Enter, →, Page Down", "The next step"],
+          ["←, Page Up", "Back one step"],
+          ["1 to 5", "While scoring, the level the board answered correctly"],
+          ["0 or X", "While scoring, a miss"],
+          ["Tab, ↑, ↓", "While scoring, move to the next side"],
+          ["P", "Pick again"],
+          ["T", "Pause or continue the timer"],
+          ["+", "Add 30 seconds"],
+          ["O", "Show the solutions"],
+          ["M", "Show the mistake notes"],
+          ["Z", "Enlarge a problem"],
+          ["Ctrl + Z", "Undo"],
+          ["B or .", "Cover the screen"],
+          ["F", "Full screen"],
+          ["S", "Settings"],
+          ["?", "Help"],
+          ["Esc", "Close what is open, or hide the scoring panel"]
         ]]
       ] }
     ]
@@ -286,6 +270,6 @@
 
   var api = { tabs: [sets, setup, play] };
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ShowdownHelp = api;
 })(this);
