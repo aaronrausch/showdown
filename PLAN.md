@@ -347,6 +347,23 @@ A heat level is always shown by its name, its chili count and its color together
 - Layouts are checked at 16:9, 16:10 and 4:3. On 4:3 with five levels, the shared size gets smaller rather than breaking an expression across lines. Zoom shows any single problem full screen.
 - Tapping a problem (or pressing `Z` with a column focused) zooms it to fill the screen. Tap again to go back. This is mainly for board layouts on small projectors.
 
+## Themes and Help
+
+Added 2026-12-09, in both chili games.
+
+**Themes.** Three looks, chosen with **Theme** in Setup's display settings and in the in-game Settings: **Light** (the white look above, and the default), **Paper** (a warm off-white page and sheets, warm near-black text) and **Dark** (a near-black page, sheets one step lighter, light text). Every theme keeps the same layout, type and depth. The heat colors stay the same in all three, because they carry meaning; only Ghost Pepper is lifted to a dark red in Dark so it still stands out from the page.
+
+- The choice is one key, `chiliGames.theme.v1`, shared by both games on the same site, so setting it in one sets it in the other.
+- `index.html` sets `data-theme` on the page before the first paint, so a dark page never flashes white.
+- Each theme is a block of color tokens in `css/style.css`. A new color goes in as a token with a value in all three themes, never as a fixed color in a rule.
+- On the screens checked (Start, Setup, a Teams round with random picks, Class vs. game by count, the Settings sheet, zoom, the end screen, the editor, AI instructions and Help), text reads at 4.5:1 or better in every theme. The exceptions are parts dimmed on purpose (disabled buttons, the tiles a side did not choose, levels switched off). The Board layout and the Players panel were not checked this way.
+
+**Help.** A **Help** button on Start, Setup, the editor and the in-game Settings (or the `?` key) opens a full page over whatever is on screen, and closing it returns to the same spot. It has three tabs: **Problem Sets**, **Setup** and **Gameplay**. Each tab lists its sections down the left (a row of chips on a narrow window) and jumps to one when clicked. It opens on the tab that matches the screen it was opened from.
+
+- The words live in `js/help.js` as plain data (paragraphs, lists, steps, tables, a keys list), so they can be edited without touching screen code. A test checks the structure and that the example set in Problem Sets is a set the game accepts.
+- Help names buttons and settings exactly as they read on screen. When a label changes, change Help with it.
+- In Showdown the round timer keeps running while Help is open, because the class is still working.
+
 ## Controls
 
 The teacher can run the whole game from a presentation clicker, the keyboard, a mouse or a touch board.
@@ -379,11 +396,13 @@ css/style.css       All styles. Sizes in vh so the game fills a projector.
 js/levels.js        Heat level data and the chili SVG (identical in both chili games)
 js/sets.js          Set parser, validator, math formatting, example set (identical in both chili games)
 js/sound.js         Web Audio sounds
+js/help.js          The words in Help
 js/showdown.js      State, rules, rendering
 fonts/              Lexend variable woff2 + OFL.txt (copy from treasure-hunt)
 sets/example.txt    The example set, for teachers to copy
 images/             Pictures used by IMAGE lines
 tests/sets.test.js  Parser tests, run with `node tests/sets.test.js` (no packages)
+tests/help.test.js  Checks the Help words, run with `node tests/help.test.js`
 docs/inspiration-slide.png  The original chili slide (history only; the look no longer follows it)
 README.md  CLAUDE.md  PLAN.md  .nojekyll
 ```

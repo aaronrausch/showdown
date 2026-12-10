@@ -76,4 +76,6 @@ Make columns **Level, Question, Answer** (and, if you like, **Wrong 1** to **Wro
 - Hover over a problem to show **Solution** or **Mistake**. Click a problem to zoom it.
 - Click a team at the bottom to rename it or fix its score. **Ctrl+Z** undoes.
 - **T** pauses the timer, **+** adds 30 seconds, **B** blanks the screen, **F** is full screen, **S** opens settings.
+- **Theme** (Light, Paper or Dark) is in Setup under **More settings** and in the in-game settings. Climb the Ladder uses the same choice.
+- **Help** on the start screen, in Setup and in the in-game settings (or the **?** key) opens the full guide inside the game: Problem Sets, Setup and Gameplay.
 - The game saves itself in the browser, so a reload picks up where you left off.

@@ -5,8 +5,10 @@
   var L = window.ChiliLevels;
   var S = window.ChiliSets;
   var Sound = window.ShowdownSound;
+  var HELP = window.ShowdownHelp;
 
-  var KEY = { settings: 'showdown.settings.v1', prefs: 'showdown.prefs.v1', game: 'showdown.game.v1' };
+  var KEY = { settings: 'showdown.settings.v1', prefs: 'showdown.prefs.v1', game: 'showdown.game.v1', theme: 'chiliGames.theme.v1' }; // the theme is shared with Climb the Ladder
+  var THEMES = ['light', 'paper', 'dark'];
   var TEAM_COLORS = ['#D55E00', '#0072B2', '#009E73', '#E69F00', '#8A5BB0', '#56B4E9'];
   var TEAM_NAMES = ['Red', 'Blue', 'Green', 'Gold', 'Purple', 'Sky'];
   var ROUND_TIMES = [15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 420, 480, 540, 600];
@@ -77,6 +79,7 @@
     play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.4c-.8.5-1.3 1-1.3 2"/><path d="M12 17.2v.1"/>',
     redo: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
@@ -188,6 +191,14 @@
     return p;
   }
 
+  // Light, Paper or Dark: one choice for both chili games.
+  function loadTheme() { var t = store.get(KEY.theme); return THEMES.indexOf(t) >= 0 ? t : THEMES[0]; }
+  function setTheme(v) {
+    app.theme = THEMES.indexOf(v) >= 0 ? v : THEMES[0];
+    store.set(KEY.theme, app.theme);
+    render();
+  }
+
   /* ---------- app state ---------- */
 
   var app = {
@@ -197,6 +208,8 @@
     parsed: null,
     settings: loadSettings(),
     prefs: loadPrefs(),
+    theme: loadTheme(),
+    help: null, // { tab } while Help is open; it sits over whatever screen was up
     game: null,
     history: [],
     editor: null,
@@ -841,7 +854,7 @@
   function toast(text) {
     var t = $('.toast') || h('div', { class: 'toast', role: 'status' });
     t.textContent = text;
-    t.style.cssText = 'position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:95;padding:1.4vh 2.6vh;background:#000;color:#FDF2D0;font-size:clamp(15px,2.4vh,30px);font-weight:600;';
+    t.style.cssText = 'position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:95;padding:1.4vh 2.6vh;background:var(--ink);color:var(--paper);font-size:clamp(15px,2.4vh,30px);font-weight:600;';
     document.body.appendChild(t);
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.remove(); }, 2600);
@@ -1129,6 +1142,7 @@
 
   function render() {
     document.documentElement.setAttribute('data-motion', app.prefs.motion === 'reduced' ? 'reduced' : 'full');
+    document.documentElement.setAttribute('data-theme', app.theme);
     Sound.setEnabled(app.prefs.sound);
     Sound.setVolume(app.prefs.volume);
     var root = $('#app');
@@ -1208,7 +1222,7 @@
 
   function renderStart() {
     var wrap = h('section', { class: 'screen start', 'aria-label': 'Start' });
-    wrap.appendChild(h('h1', { class: 'wordmark' }, 'Showdown', chiliEl(3)));
+    wrap.appendChild(h('header', { class: 'start-top' }, h('h1', { class: 'wordmark' }, 'Showdown', chiliEl(3)), helpBtn('sets')));
 
     var box = h('textarea', {
       class: 'paste', spellcheck: 'false', 'aria-label': 'Question set', 'data-fk': 'paste',
@@ -1358,7 +1372,8 @@
 
     page.appendChild(h('div', { class: 'setup-head' },
       h('h1', { text: 'Setup' }),
-      h('span', { class: 'set-name', text: set.title || 'Untitled set' })));
+      h('span', { class: 'set-name', text: set.title || 'Untitled set' }),
+      helpBtn('setup')));
 
     /* Players */
     var pl = [row("Who's playing", seg([['teams', 'Teams'], ['class', 'Class vs. game'], ['players', 'Players']], s.who, put('who'), { key: 'who', label: "Who's playing" }))];
@@ -1474,6 +1489,7 @@
   function displayRows() {
     var p = app.prefs;
     return [
+      row('Theme', seg([['light', 'Light'], ['paper', 'Paper'], ['dark', 'Dark']], app.theme, setTheme, { key: 'thm', label: 'Theme' })),
       row('Text size', seg([['normal', 'Normal'], ['large', 'Large'], ['xl', 'Extra large']], p.textSize, function (v) { p.textSize = v; savePrefs(); render(); }, { key: 'tsz' })),
       row('Motion', seg([['full', 'Full'], ['reduced', 'Reduced']], p.motion, function (v) { p.motion = v; savePrefs(); render(); }, { key: 'mo' })),
       row('Sound', [
@@ -2024,7 +2040,7 @@
     var side = g.sides[i];
     var style = {};
     if (side.color) { style['--team'] = side.color; style['--team-text'] = textOn(side.color); }
-    else if (side.kind === 'game') { style['--team'] = '#000000'; style['--team-text'] = '#FDF2D0'; }
+    else if (side.kind === 'game') { style['--team'] = 'var(--ink)'; style['--team-text'] = 'var(--paper)'; }
     var lead = max > 0 && side.score === max;
     return h('button', { type: 'button', class: 'chip' + (side.color ? ' has-dot' : '') + (lead ? ' is-lead' : ''), style: style, 'data-i': String(i), 'aria-label': playerLabel(side) + ', ' + side.score + ' points. Rename or fix the score.',
       onclick: function () { editSide(i); } },
@@ -2085,6 +2101,7 @@
         displayRows()),
       h('div', { class: 'sheet-actions' },
         h('button', { type: 'button', class: 'btn', onclick: toggleFull }, icon('full'), isFull ? 'Leave full screen' : 'Full screen'),
+        helpBtn('play'),
         h('button', { type: 'button', class: 'btn', onclick: function () { closeSheet(); stopTimer(); persist(); app.screen = 'setup'; render(); } }, 'Back to Setup'),
         h('button', { type: 'button', class: 'btn btn-danger', onclick: function () {
           openConfirm('End the game?', 'Go to the final scores now.', 'End game', function () { app.ui.sheet = false; endGame(); });
@@ -2100,6 +2117,69 @@
       else document.documentElement.requestFullscreen();
     } catch (e) { /* not allowed here */ }
     setTimeout(function () { if (app.ui.sheet) renderLayer(); queueFit(); }, 300);
+  }
+
+  /* ---------- Help ----------
+   * A full page over whatever is on screen, so closing it returns to the same spot (a game included).
+   * The words are in js/help.js. The round timer keeps running: the class is still working. */
+  function helpBtn(tab) {
+    return h('button', { class: 'btn btn-help', type: 'button', title: 'Help (?)', onclick: function () { openHelp(tab); } }, icon('help'), 'Help');
+  }
+  function openHelp(tab) {
+    if (app.help || app.ui.cover) return;
+    if (app.ui.modal) closeModal();
+    app.help = { tab: tab || (app.screen === 'setup' ? 'setup' : app.screen === 'play' || app.screen === 'end' ? 'play' : 'sets'), back: document.activeElement };
+    renderLayer();
+  }
+  function closeHelp() {
+    if (!app.help) return;
+    var back = app.help.back;
+    app.help = null;
+    renderLayer();
+    if (back && document.contains(back) && back.focus) back.focus();
+  }
+  // "**Name**" is a button or setting as it reads on screen; "`text`" is something to type.
+  function helpText(text) {
+    return String(text).split(/(\*\*[^*]+\*\*|`[^`]+`)/).filter(Boolean).map(function (part) {
+      if (part.slice(0, 2) === '**') return h('strong', { text: part.slice(2, -2) });
+      if (part.charAt(0) === '`') return h('code', { text: part.slice(1, -1) });
+      return part;
+    });
+  }
+  function helpBlock(b) {
+    var kind = b[0], v = b[1];
+    if (kind === 'p') return h('p', null, helpText(v));
+    if (kind === 'list' || kind === 'steps') return h(kind === 'steps' ? 'ol' : 'ul', null, v.map(function (t) { return h('li', null, helpText(t)); }));
+    if (kind === 'code') return h('pre', { class: 'help-code', text: v });
+    if (kind === 'keys') return h('dl', { class: 'help-keys' }, v.map(function (k) { return [h('dt', null, h('kbd', { text: k[0] })), h('dd', null, helpText(k[1]))]; }));
+    if (kind === 'table') {
+      return h('table', { class: 'help-table' },
+        h('thead', null, h('tr', null, v.head.map(function (t) { return h('th', { scope: 'col', text: t }); }))),
+        h('tbody', null, v.rows.map(function (r) { return h('tr', null, r.map(function (t) { return h('td', null, helpText(t)); })); })));
+    }
+    return null;
+  }
+  function renderHelp() {
+    var tab = HELP.tabs.filter(function (t) { return t.id === app.help.tab; })[0] || HELP.tabs[0];
+    var body = h('div', { class: 'help-body', tabindex: '-1' }, tab.sections.map(function (sec, i) {
+      return h('section', { class: 'help-sec', id: 'help-' + tab.id + '-' + i }, h('h2', { text: sec.title }), h('div', { class: 'help-sheet' }, sec.blocks.map(helpBlock)));
+    }));
+    var reduced = document.documentElement.getAttribute('data-motion') === 'reduced';
+    var nav = h('nav', { class: 'help-nav', 'aria-label': tab.title }, tab.sections.map(function (sec, i) {
+      return h('button', { type: 'button', class: 'help-link', onclick: function () {
+        var el = $('#help-' + tab.id + '-' + i);
+        body.scrollTo({ top: el.offsetTop - $('.help-sec', body).offsetTop, behavior: reduced ? 'auto' : 'smooth' });
+      } }, sec.title);
+    }));
+    var tabs = seg(HELP.tabs.map(function (t) { return [t.id, t.title]; }), tab.id, function (v) { app.help.tab = v; renderLayer(); }, { label: 'Help' });
+    var fresh = !app.help.shown;
+    app.help.shown = true;
+    return h('div', { class: 'help' + (fresh ? ' is-new' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Help' },
+      h('header', { class: 'help-top' },
+        h('button', { class: 'btn btn-icon', type: 'button', title: 'Close (Esc)', 'aria-label': 'Close Help', onclick: closeHelp }, icon('back')),
+        h('h1', { text: 'Help' }),
+        tabs),
+      h('div', { class: 'help-cols' }, nav, body));
   }
 
   /* ---------- layer: sheet, modal, zoom, cover ---------- */
@@ -2145,8 +2225,10 @@
       layer.appendChild(box);
     }
     if (app.ui.cover) layer.appendChild(h('div', { class: 'cover', 'aria-label': 'Screen covered. Press B to come back.', onclick: function () { app.ui.cover = false; renderLayer(); } }));
+    if (app.help) layer.appendChild(renderHelp());
     var auto = $('[data-autofocus]', layer);
-    if (auto && (app.ui.modal || app.ui.sheet)) auto.focus();
+    if (app.help) $('.help .seg [aria-checked="true"]', layer).focus();
+    else if (auto && (app.ui.modal || app.ui.sheet)) auto.focus();
     else if (hadFocusInLayer) { var nb = $('[data-fk="next"]'); if (nb) nb.focus({ preventScroll: true }); }
     if (app.ui.zoom) queueFit();
   }
@@ -2170,7 +2252,7 @@
     order.forEach(function (i) {
       var side = g.sides[i], style = {};
       if (side.color) { style['--team'] = side.color; style['--team-text'] = textOn(side.color); }
-      else if (side.kind === 'game') { style['--team'] = '#000000'; style['--team-text'] = '#FDF2D0'; }
+      else if (side.kind === 'game') { style['--team'] = 'var(--ink)'; style['--team-text'] = 'var(--paper)'; }
       podium.appendChild(h('div', { class: 'chip' + (winners.indexOf(i) >= 0 ? ' is-win' : ''), style: style, 'data-cheer': winners.length === 1 && side.kind !== 'game' ? '1' : null },
         h('span', { class: 'nm', text: playerLabel(side) }), h('span', { class: 'pts', text: String(side.score) })));
     });
@@ -2261,6 +2343,7 @@
     wrap.appendChild(h('div', { class: 'ed-bar' },
       field('Shuffle options', seg([[true, 'Yes'], [false, 'No']], d.shuffle, function (v) { d.shuffle = v; render(); }, { key: 'ed-sh' })),
       h('span', { style: { flex: '1' } }),
+      helpBtn('sets'),
       h('button', { type: 'button', class: 'btn', onclick: function () { download(fileName(d, 'txt'), editorText(d).text, 'text/plain'); } }, icon('download'), 'Download .txt'),
       h('button', { type: 'button', class: 'btn', onclick: function () { var c = editorCheck(d); download(fileName(d, 'csv'), S.toCSV(c.parsed.set), 'text/csv'); } }, icon('download'), 'Download .csv'),
       h('button', { type: 'button', class: 'btn btn-primary btn-lg', disabled: check.parsed.errors.length > 0, onclick: playFromEditor }, 'Play this set')));
@@ -2540,6 +2623,8 @@
     var typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
     var k = e.key;
 
+    if (app.help) { if (k === 'Escape' || k === '?') { e.preventDefault(); closeHelp(); } return; }
+    if (k === '?' && !typing && !app.ui.modal) { e.preventDefault(); openHelp(); return; }
     if (app.ui.modal) { if (k === 'Escape') { e.preventDefault(); closeModal(); } return; }
     if (typing) { if (k === 'Escape') t.blur(); return; }
     if (app.screen !== 'play' || !app.game) return;
@@ -2610,6 +2695,12 @@
     }
     document.addEventListener('pointerdown', function () { Sound.unlock(); }, { once: true });
     document.addEventListener('keydown', function () { Sound.unlock(); }, { once: true });
+    // The theme changed in another tab (or in Climb the Ladder): follow it.
+    window.addEventListener('storage', function (e) {
+      if (e.key !== KEY.theme) return;
+      app.theme = loadTheme();
+      document.documentElement.setAttribute('data-theme', app.theme);
+    });
     var rt = null;
     window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(fitAll, 120); });
     document.addEventListener('fullscreenchange', function () { setTimeout(fitAll, 120); });
