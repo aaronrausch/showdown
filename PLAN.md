@@ -169,13 +169,13 @@ Every question belongs to one heat level. A level means "harder within the same 
 
 | Level | Name | Chilis | Header color | Header text | Default points |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Mild | 1 | `#FBE6A2` | ink | 1 |
-| 2 | Medium | 2 | `#ECB576` | ink | 2 |
-| 3 | Spicy | 3 | `#EC8979` | ink | 3 |
-| 4 | Extra Spicy | 4 | `#E0604C` | ink | 4 |
-| 5 | Ghost Pepper | 5 | `#3A1F1D` | cream `#FDF2D0` | 5 |
+| 1 | Mild | 1 | `#F7CD52` | black | 1 |
+| 2 | Medium | 2 | `#F59B3C` | black | 2 |
+| 3 | Spicy | 3 | `#E85A3A` | black | 3 |
+| 4 | Extra Spicy | 4 | `#C22B45` | white | 4 |
+| 5 | Ghost Pepper | 5 | `#45182E` (`#762950` in Dark) | cream `#FDF2D0` | 5 |
 
-Mild, Medium and Spicy are sampled from the slide. Extra Spicy and Ghost Pepper are new: check their contrast during the build and adjust if needed. A set may use any of the five levels, in any combination.
+These colors were chosen on 2026-12-09, when the teacher asked for richer colors than the slide's pastels and then for them to be a little less vivid. They run from yellow through orange and red to a dark plum. Chilis on Spicy and above have a cream outline, and the chili body is `#CF2A1E`. A set may use any of the five levels, in any combination.
 
 ### Three ways to load a set
 
@@ -321,7 +321,7 @@ Clean and white: minimal, elegant, understated. The heat colors and chilis carry
 | Muted text | `#686C73` |
 | Rules (card edges, dividers) | `rgba(22, 24, 29, 0.13)` |
 | Tints (controls, chips) | `rgba(22, 24, 29, 0.045)` to `0.15` |
-| Chili body | `#D94C37` |
+| Chili body | `#CF2A1E` |
 | Chili cap and stem | `#50AC5F` |
 | Chili highlight | `#FFFFFF` |
 | Heat colors | See the heat level table under Question sets |

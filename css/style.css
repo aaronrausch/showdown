@@ -52,11 +52,11 @@
   --fs-ui: var(--t-1);
   --gap: max(10px, 1.5vh);
   --font: "Lexend", Verdana, sans-serif;
-  --lv1: #FBE6A2;
-  --lv2: #ECB576;
-  --lv3: #EC8979;
-  --lv4: #E0604C;
-  --lv5: #3A1F1D;
+  --lv1: #F7CD52;
+  --lv2: #F59B3C;
+  --lv3: #E85A3A;
+  --lv4: #C22B45;
+  --lv5: #45182E;
 }
 
 /* ---------- Themes ----------
@@ -105,7 +105,7 @@
   --bad-ink: #F2A598;
   --good-ink: #7AD08C;
   --scrim: rgba(0, 0, 0, 0.58);
-  --lv5: #7A2A22;
+  --lv5: #762950;
   --focus: #56B4E9;
   --shadow-1: 0 1px 1px rgba(0, 0, 0, 0.25), 0 1px 3px rgba(0, 0, 0, 0.25);
   --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.3);
@@ -146,7 +146,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .lv-1 { --lv: var(--lv1); --lv-text: #000; }
 .lv-2 { --lv: var(--lv2); --lv-text: #000; }
 .lv-3 { --lv: var(--lv3); --lv-text: #000; }
-.lv-4 { --lv: var(--lv4); --lv-text: #000; }
+.lv-4 { --lv: var(--lv4); --lv-text: #FFF; }
 .lv-5 { --lv: var(--lv5); --lv-text: #FDF2D0; }
 
 .ico { width: 1.15em; height: 1.15em; flex: none; display: block; }

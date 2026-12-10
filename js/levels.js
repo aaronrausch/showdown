@@ -10,18 +10,18 @@
     paper: '#FDF2D0',
     card: '#FFFFFF',
     ink: '#000000',
-    chili: '#D94C37',
+    chili: '#CF2A1E',
     cap: '#50AC5F',
     shine: '#FFFFFF'
   };
 
   // Level 1 to 5. A level means "harder within one topic", not a grade level.
   var LEVELS = [
-    { n: 1, key: 'mild', name: 'Mild', color: '#FBE6A2', text: '#000000', points: 1 },
-    { n: 2, key: 'medium', name: 'Medium', color: '#ECB576', text: '#000000', points: 2 },
-    { n: 3, key: 'spicy', name: 'Spicy', color: '#EC8979', text: '#000000', points: 3 },
-    { n: 4, key: 'extra', name: 'Extra Spicy', color: '#E0604C', text: '#000000', points: 4 },
-    { n: 5, key: 'ghost', name: 'Ghost Pepper', color: '#3A1F1D', text: '#FDF2D0', points: 5 }
+    { n: 1, key: 'mild', name: 'Mild', color: '#F7CD52', text: '#000000', points: 1 },
+    { n: 2, key: 'medium', name: 'Medium', color: '#F59B3C', text: '#000000', points: 2 },
+    { n: 3, key: 'spicy', name: 'Spicy', color: '#E85A3A', text: '#000000', points: 3 },
+    { n: 4, key: 'extra', name: 'Extra Spicy', color: '#C22B45', text: '#FFFFFF', points: 4 },
+    { n: 5, key: 'ghost', name: 'Ghost Pepper', color: '#45182E', text: '#FDF2D0', points: 5 }
   ];
 
   function level(n) {
@@ -95,9 +95,9 @@
       ' focusable="false">' + parts + '</svg>';
   }
 
-  // Whether a level's chilis need the cream outline (the two darkest headers).
+  // Whether a level's chilis need the cream outline (the red and dark levels, where a red chili would be lost).
   function needsOutline(n) {
-    return n >= 4;
+    return n >= 3;
   }
 
   var api = {
